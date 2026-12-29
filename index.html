@@ -7,7 +7,6 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-    <script src="https://cdn.tailwindcss.com"></script>
     <style>
         * {
             box-sizing: border-box;
@@ -23,7 +22,7 @@
             height: 100%;
             overflow: hidden;
             background-color: #060913;
-            font-family: 'Inter', sans-serif;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
             touch-action: none;
         }
 
@@ -49,28 +48,58 @@
             display: flex;
             flex-direction: column;
             justify-content: space-between;
-            padding: 1.25rem;
+            padding: 20px;
+        }
+
+        .top-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            width: 100%;
+            gap: 8px;
+        }
+
+        .bottom-row {
+            display: flex;
+            justify-content: center;
+            width: 100%;
+            padding-bottom: 8px;
         }
 
         .glass-pill {
             pointer-events: auto;
-            background: rgba(15, 23, 42, 0.55);
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 16px;
+            border-radius: 9999px;
+            font-size: 13px;
+            font-weight: 500;
+            background: rgba(15, 23, 42, 0.58);
             backdrop-filter: blur(12px);
             -webkit-backdrop-filter: blur(12px);
-            border: 1px solid rgba(245, 208, 118, 0.28);
+            border: 1px solid rgba(245, 208, 118, 0.3);
             box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
             color: #f8e3a3;
+            cursor: pointer;
             transition: all 0.25s ease;
         }
 
-        .glass-pill:hover {
-            background: rgba(30, 41, 59, 0.75);
-            border-color: rgba(245, 208, 118, 0.55);
-            transform: translateY(-1px);
+        .glass-pill:active {
+            transform: scale(0.96);
         }
 
-        .glass-pill:active {
-            transform: translateY(1px);
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #fcd34d;
+            box-shadow: 0 0 8px rgba(252, 211, 77, 0.9);
+        }
+
+        .status-dot.complete {
+            background: #34d399;
+            box-shadow: 0 0 10px rgba(52, 211, 153, 0.9);
         }
 
         @keyframes pulseSlow {
@@ -80,6 +109,9 @@
 
         .hint-pulse {
             animation: pulseSlow 2.6s ease-in-out infinite;
+            text-align: center;
+            pointer-events: none;
+            cursor: default;
         }
     </style>
 </head>
@@ -90,13 +122,13 @@
     <canvas id="particleCanvas"></canvas>
 
     <div class="ui-layer">
-        <div class="flex items-center justify-between w-full gap-2">
-            <div class="glass-pill px-3.5 py-2 rounded-full flex items-center gap-2.5 text-xs sm:text-sm font-medium">
-                <span id="statusDot" class="w-2 h-2 rounded-full bg-amber-300 shadow-[0_0_8px_rgba(252,211,77,0.9)]"></span>
+        <div class="top-row">
+            <div class="glass-pill" style="cursor: default;">
+                <span id="statusDot" class="status-dot"></span>
                 <span id="progressText">0% Revealed</span>
             </div>
 
-            <button id="resetBtn" class="glass-pill px-4 py-2 rounded-full flex items-center gap-2 text-xs sm:text-sm font-medium cursor-pointer" aria-label="Reset Card">
+            <button id="resetBtn" class="glass-pill" type="button" aria-label="Reset Card">
                 <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                     <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
                     <path d="M3 3v5h5"/>
@@ -105,8 +137,8 @@
             </button>
         </div>
 
-        <div class="flex justify-center w-full pb-2">
-            <div id="hintBadge" class="glass-pill hint-pulse px-5 py-2.5 rounded-full text-xs sm:text-sm tracking-wide text-amber-100/95 text-center">
+        <div class="bottom-row">
+            <div id="hintBadge" class="glass-pill hint-pulse">
                 Tap or drag your finger to reveal the wish...
             </div>
         </div>
@@ -305,11 +337,12 @@
             foilCtx.translate(width / 2, height / 2);
             foilCtx.textAlign = 'center';
             foilCtx.textBaseline = 'middle';
-            foilCtx.font = '700 clamp(18px, 3vw, 28px) "Cinzel", serif';
-            foilCtx.fillStyle = 'rgba(250, 214, 117, 0.22)';
+            const titleSize = Math.max(20, Math.min(30, width * 0.06));
+            foilCtx.font = `700 ${titleSize}px "Cinzel", Georgia, serif`;
+            foilCtx.fillStyle = 'rgba(250, 214, 117, 0.26)';
             foilCtx.fillText('2027', 0, -14);
             foilCtx.font = '400 12px "Inter", sans-serif';
-            foilCtx.fillStyle = 'rgba(250, 214, 117, 0.18)';
+            foilCtx.fillStyle = 'rgba(250, 214, 117, 0.22)';
             foilCtx.fillText('SCRATCH OR TAP', 0, 14);
             foilCtx.restore();
         }
@@ -332,7 +365,7 @@
         function updateUI() {
             if (messageComplete) {
                 progressText.textContent = "Wish Revealed! ✨";
-                statusDot.className = "w-2 h-2 rounded-full bg-emerald-400 shadow-[0_0_10px_rgba(52,211,153,0.9)]";
+                statusDot.className = "status-dot complete";
                 hintBadge.textContent = "Keep tapping or drawing for glowing New Year art! ✨";
                 return;
             }
@@ -343,7 +376,7 @@
             const pct = Math.min(100, Math.round((revealedNonSpace / nonSpaceTotal) * 100));
 
             progressText.textContent = `${pct}% Revealed`;
-            statusDot.className = "w-2 h-2 rounded-full bg-amber-300 shadow-[0_0_8px_rgba(252,211,77,0.9)]";
+            statusDot.className = "status-dot";
 
             if (charIndex === 0) {
                 hintBadge.textContent = "Tap or drag your finger to reveal the wish...";
@@ -564,7 +597,9 @@
         foilCanvas.addEventListener('pointerdown', (e) => {
             unlockAudio();
             playSparkleChime(false);
-            foilCanvas.setPointerCapture(e.pointerId);
+            if (foilCanvas.setPointerCapture) {
+                try { foilCanvas.setPointerCapture(e.pointerId); } catch (err) {}
+            }
             const pos = getPointerPos(e);
 
             isDrawing = true;
@@ -637,14 +672,11 @@
             initCard();
         });
 
-        window.addEventListener('resize', () => {
-            resizeCanvases();
-        });
+        window.addEventListener('resize', resizeCanvases);
 
-        window.onload = function () {
-            resizeCanvases();
-            animateParticles();
-        };
+        // Start immediately without waiting for external fonts/CDN
+        resizeCanvases();
+        animateParticles();
     </script>
 </body>
 </html>
