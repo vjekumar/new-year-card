@@ -4,9 +4,9 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Happy New Year 2027 ✨</title>
-  <link rel="preconnect" href="[https://fonts.googleapis.com](https://fonts.googleapis.com)">
-  <link rel="preconnect" href="[https://fonts.gstatic.com](https://fonts.gstatic.com)" crossorigin>
-  <link href="[https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Poppins:wght@400;600&display=swap](https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Poppins:wght@400;600&display=swap)" rel="stylesheet">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Poppins:wght@400;600&display=swap" rel="stylesheet">
   <style>
     * {
       box-sizing: border-box;
@@ -43,8 +43,8 @@
       align-items: center;
       gap: 10px;
       padding: 8px 16px;
-      background: rgba(15, 20, 42, 0.72);
-      border: 1px solid rgba(255, 215, 110, 0.35);
+      background: rgba(15, 20, 42, 0.78);
+      border: 1px solid rgba(255, 215, 110, 0.45);
       border-radius: 999px;
       color: #ffe9a8;
       font-size: 13px;
@@ -52,12 +52,12 @@
       -webkit-backdrop-filter: blur(8px);
       z-index: 10;
       white-space: nowrap;
-      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4);
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
     }
 
     .hud button {
-      background: rgba(255, 215, 110, 0.16);
-      border: 1px solid rgba(255, 215, 110, 0.5);
+      background: rgba(255, 215, 110, 0.18);
+      border: 1px solid rgba(255, 215, 110, 0.55);
       color: #ffe9a8;
       padding: 4px 10px;
       border-radius: 999px;
@@ -75,25 +75,30 @@
       bottom: 24px;
       left: 50%;
       transform: translateX(-50%);
-      color: rgba(255, 233, 168, 0.78);
+      color: #2b1d02;
+      background: rgba(255, 233, 168, 0.85);
+      padding: 6px 14px;
+      border-radius: 999px;
       font-size: 13px;
-      letter-spacing: 0.4px;
+      font-weight: 600;
+      letter-spacing: 0.3px;
       pointer-events: none;
       text-align: center;
       transition: opacity 0.6s ease;
-      text-shadow: 0 2px 8px rgba(0,0,0,0.6);
-      width: 90%;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
+      z-index: 10;
+      white-space: nowrap;
     }
   </style>
 </head>
 <body>
   <div class="hud">
-    <span id="status">Tap or drag to reveal (0%)</span>
+    <span id="status">Scratch gold foil to reveal (0%)</span>
     <button id="soundBtn" type="button">🔊 On</button>
     <button id="resetBtn" type="button">Reset</button>
   </div>
 
-  <div class="hint" id="hint">✨ Tap for one letter • Drag along any path to write with magic</div>
+  <div class="hint" id="hint">✨ Tap for one letter • Drag to scratch the gold foil</div>
   <canvas id="canvas"></canvas>
 
   <script>
@@ -101,6 +106,7 @@
       message: "HAPPY NEW YEAR 2027! ✨",
       stepDistance: 30,      // Distance between stamped letters when dragging
       fontSize: 34,          // Base letter size
+      scratchRadius: 34,     // Size of the eraser brush on the gold foil
       sparkleCount: 10,      // Sparkles spawned per stamp
       vibrateMs: 14          // Gentle haptic tap in milliseconds
     };
@@ -116,15 +122,20 @@
     let height = window.innerHeight;
     let dpr = Math.min(window.devicePixelRatio || 1, 2);
 
-    // Offscreen canvas stores the permanent revealed letters & abstract art
+    // Layer 1: Revealed glowing letters & abstract art
     const artCanvas = document.createElement("canvas");
     const artCtx = artCanvas.getContext("2d");
+
+    // Layer 2: Gold foil scratch-off covering with subtle zigzag pattern
+    const foilCanvas = document.createElement("canvas");
+    const foilCtx = foilCanvas.getContext("2d");
 
     // Card state
     const chars = Array.from(CONFIG.message);
     let charIndex = 0;
     let isDrawing = false;
     let lastPoint = null;
+    let lastScratchPoint = null;
     let accumDist = 0;
     let movedDuringPointer = false;
     let particles = [];
@@ -176,16 +187,97 @@
       }
     }
 
+    function drawGoldFoil() {
+      foilCtx.save();
+      foilCtx.globalCompositeOperation = "source-over";
+      foilCtx.clearRect(0, 0, width, height);
+
+      // Rich metallic gold base gradient
+      const grad = foilCtx.createLinearGradient(0, 0, width, height);
+      grad.addColorStop(0.0, "#b8860b");
+      grad.addColorStop(0.22, "#f3cf6d");
+      grad.addColorStop(0.45, "#d4a017");
+      grad.addColorStop(0.68, "#fae18e");
+      grad.addColorStop(0.88, "#c9971c");
+      grad.addColorStop(1.0, "#9e7208");
+      foilCtx.fillStyle = grad;
+      foilCtx.fillRect(0, 0, width, height);
+
+      // Subtle repeating zigzag chevron scratch-card pattern
+      foilCtx.strokeStyle = "rgba(255, 255, 255, 0.22)";
+      foilCtx.lineWidth = 1.6;
+      const zigW = 28;
+      const zigH = 14;
+      for (let y = -zigH; y < height + zigH; y += zigH * 1.4) {
+        foilCtx.beginPath();
+        for (let x = -zigW; x <= width + zigW; x += zigW) {
+          foilCtx.lineTo(x, y);
+          foilCtx.lineTo(x + zigW / 2, y + zigH * 0.65);
+        }
+        foilCtx.stroke();
+      }
+
+      // Alternating dark-gold zigzag shadow for embossed foil feel
+      foilCtx.strokeStyle = "rgba(110, 72, 0, 0.14)";
+      foilCtx.lineWidth = 1.2;
+      for (let y = -zigH + 4; y < height + zigH; y += zigH * 1.4) {
+        foilCtx.beginPath();
+        for (let x = -zigW; x <= width + zigW; x += zigW) {
+          foilCtx.lineTo(x, y);
+          foilCtx.lineTo(x + zigW / 2, y + zigH * 0.65);
+        }
+        foilCtx.stroke();
+      }
+
+      // Fine metallic shimmer speckles
+      for (let i = 0; i < Math.floor((width * height) / 900); i++) {
+        const sx = Math.random() * width;
+        const sy = Math.random() * height;
+        foilCtx.fillStyle = Math.random() > 0.5
+          ? "rgba(255, 255, 255, 0.18)"
+          : "rgba(92, 60, 0, 0.12)";
+        foilCtx.fillRect(sx, sy, 2, 2);
+      }
+
+      // Subtle embossed center prompt on the foil
+      foilCtx.textAlign = "center";
+      foilCtx.textBaseline = "middle";
+      foilCtx.font = `700 ${Math.min(width * 0.065, 30)}px 'Cinzel Decorative', Georgia, serif`;
+      foilCtx.fillStyle = "rgba(105, 68, 0, 0.35)";
+      foilCtx.fillText("SCRATCH HERE", width / 2, height / 2 - 14);
+      foilCtx.font = "600 13px 'Poppins', sans-serif";
+      foilCtx.fillStyle = "rgba(105, 68, 0, 0.42)";
+      foilCtx.fillText("2027 MAGIC CARD ✨", width / 2, height / 2 + 18);
+
+      foilCtx.restore();
+    }
+
+    function scratchFoil(x, y, radius = CONFIG.scratchRadius) {
+      foilCtx.save();
+      foilCtx.globalCompositeOperation = "destination-out";
+      const grad = foilCtx.createRadialGradient(x, y, radius * 0.55, x, y, radius);
+      grad.addColorStop(0, "rgba(0,0,0,1)");
+      grad.addColorStop(1, "rgba(0,0,0,0)");
+      foilCtx.fillStyle = grad;
+      foilCtx.beginPath();
+      foilCtx.arc(x, y, radius, 0, Math.PI * 2);
+      foilCtx.fill();
+      foilCtx.restore();
+    }
+
+    function scratchLine(x1, y1, x2, y2, radius = CONFIG.scratchRadius) {
+      const dist = Math.hypot(x2 - x1, y2 - y1);
+      const steps = Math.max(1, Math.ceil(dist / 6));
+      for (let i = 0; i <= steps; i++) {
+        const t = i / steps;
+        scratchFoil(x1 + (x2 - x1) * t, y1 + (y2 - y1) * t, radius);
+      }
+    }
+
     function resize() {
       width = window.innerWidth;
       height = window.innerHeight;
       dpr = Math.min(window.devicePixelRatio || 1, 2);
-
-      // Save existing art if resizing
-      const temp = document.createElement("canvas");
-      temp.width = artCanvas.width || 1;
-      temp.height = artCanvas.height || 1;
-      temp.getContext("2d").drawImage(artCanvas, 0, 0);
 
       canvas.width = width * dpr;
       canvas.height = height * dpr;
@@ -195,9 +287,11 @@
       artCanvas.height = height * dpr;
       artCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-      if (temp.width > 1 && temp.height > 1) {
-        artCtx.drawImage(temp, 0, 0, temp.width / dpr, temp.height / dpr);
-      }
+      foilCanvas.width = width * dpr;
+      foilCanvas.height = height * dpr;
+      foilCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      drawGoldFoil();
     }
 
     function updateStatus() {
@@ -244,6 +338,7 @@
       updateStatus();
 
       hintEl.style.opacity = "0";
+      scratchFoil(x, y, CONFIG.scratchRadius + 8);
       stampGlow(x, y, 30);
 
       artCtx.save();
@@ -264,7 +359,6 @@
       gentleVibrate(CONFIG.vibrateMs);
 
       if (charIndex === chars.length) {
-        // Big sparkle burst when the full message finishes
         spawnSparkles(x, y, 36);
         playSparkleChime(true);
         gentleVibrate(60);
@@ -276,6 +370,8 @@
       const hue = hues[Math.floor(Math.random() * hues.length)];
       const type = Math.floor(Math.random() * 3);
 
+      scratchFoil(x, y, CONFIG.scratchRadius + 6);
+
       artCtx.save();
       artCtx.translate(x, y);
       artCtx.rotate(Math.random() * Math.PI * 2);
@@ -283,7 +379,6 @@
       artCtx.shadowBlur = 14;
 
       if (type === 0) {
-        // Glowing star
         const spikes = 5;
         const outer = 10 + Math.random() * 14;
         const inner = outer * 0.45;
@@ -298,14 +393,12 @@
         artCtx.fillStyle = `hsla(${hue}, 100%, 78%, 0.85)`;
         artCtx.fill();
       } else if (type === 1) {
-        // Concentric magic ring
         artCtx.strokeStyle = `hsla(${hue}, 100%, 75%, 0.75)`;
         artCtx.lineWidth = 2;
         artCtx.beginPath();
         artCtx.arc(0, 0, 8 + Math.random() * 18, 0, Math.PI * 2);
         artCtx.stroke();
       } else {
-        // Mini firework burst
         artCtx.strokeStyle = `hsla(${hue}, 100%, 82%, 0.85)`;
         artCtx.lineWidth = 1.8;
         const rays = 8;
@@ -333,13 +426,14 @@
       }
     }
 
-    // Pointer events (works seamlessly on mobile touch + desktop mouse)
     canvas.addEventListener("pointerdown", (e) => {
       initAudio();
       isDrawing = true;
       movedDuringPointer = false;
       accumDist = 0;
       lastPoint = { x: e.clientX, y: e.clientY };
+      lastScratchPoint = { x: e.clientX, y: e.clientY };
+      scratchFoil(e.clientX, e.clientY, CONFIG.scratchRadius);
       spawnSparkles(e.clientX, e.clientY, 6);
     });
 
@@ -347,11 +441,17 @@
       if (!isDrawing || !lastPoint) return;
       const x = e.clientX;
       const y = e.clientY;
+
+      // Smoothly erase the gold foil directly under the finger
+      if (lastScratchPoint) {
+        scratchLine(lastScratchPoint.x, lastScratchPoint.y, x, y, CONFIG.scratchRadius);
+      }
+      lastScratchPoint = { x, y };
+
       const dx = x - lastPoint.x;
       const dy = y - lastPoint.y;
       const dist = Math.hypot(dx, dy);
 
-      // Trail sparkles follow the finger continuously like a magic wand
       if (dist > 4) {
         spawnSparkles(x, y, 2);
       }
@@ -367,20 +467,19 @@
       }
     });
 
-    function endPointer(e) {
+    function endPointer() {
       if (!isDrawing) return;
-      // Single tap without dragging -> reveal exactly 1 letter (or 1 art piece)
       if (!movedDuringPointer && lastPoint) {
         handleStamp(lastPoint.x, lastPoint.y, 0);
       }
       isDrawing = false;
       lastPoint = null;
+      lastScratchPoint = null;
     }
 
     canvas.addEventListener("pointerup", endPointer);
     canvas.addEventListener("pointercancel", endPointer);
 
-    // Controls
     soundBtn.addEventListener("click", () => {
       soundEnabled = !soundEnabled;
       soundBtn.textContent = soundEnabled ? "🔊 On" : "🔇 Off";
@@ -391,20 +490,21 @@
       noteIndex = 0;
       particles = [];
       artCtx.clearRect(0, 0, width, height);
+      drawGoldFoil();
       hintEl.style.opacity = "1";
       updateStatus();
     });
 
-    // Animation loop
     function animate() {
       ctx.clearRect(0, 0, width, height);
       ctx.drawImage(artCanvas, 0, 0, width, height);
+      ctx.drawImage(foilCanvas, 0, 0, width, height);
 
       for (let i = particles.length - 1; i >= 0; i--) {
         const p = particles[i];
         p.x += p.vx;
         p.y += p.vy;
-        p.vy += 0.04; // subtle gravity
+        p.vy += 0.04;
         p.life -= p.decay;
 
         if (p.life <= 0) {
