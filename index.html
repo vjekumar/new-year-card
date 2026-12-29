@@ -1,4 +1,3 @@
-```html
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -29,9 +28,6 @@
             touch-action: none;
         }
 
-        /* Background canvas holds the revealed glowing text, gradients, and abstract art */
-        /* Foil canvas sits on top and gets erased via destination-out */
-        /* Particle canvas sits on the very top for live sparkler effects */
         canvas {
             position: fixed;
             top: 0;
@@ -46,7 +42,6 @@
         #foilCanvas { z-index: 2; cursor: crosshair; }
         #particleCanvas { z-index: 3; pointer-events: none; }
 
-        /* Minimal floating glass-pill UI overlay */
         .ui-layer {
             position: fixed;
             z-index: 10;
@@ -102,7 +97,7 @@
 
     <!-- Minimal Floating UI -->
     <div class="ui-layer">
-        <!-- Top Row: Progress, Sound Toggle & Reset -->
+        <!-- Top Row: Progress & Reset -->
         <div class="flex items-center justify-between w-full gap-2">
             <!-- Progress Indicator Pill -->
             <div class="glass-pill px-3.5 py-2 rounded-full flex items-center gap-2.5 text-xs sm:text-sm font-medium">
@@ -110,23 +105,14 @@
                 <span id="progressText">0% Revealed</span>
             </div>
 
-            <!-- Right Controls -->
-            <div class="flex items-center gap-2">
-                <!-- Sound Toggle Button -->
-                <button id="soundBtn" class="glass-pill px-3 py-2 rounded-full flex items-center gap-1.5 text-xs sm:text-sm font-medium cursor-pointer" aria-label="Toggle Sound">
-                    <span id="soundIcon">🔊</span>
-                    <span id="soundLabel">Sound On</span>
-                </button>
-
-                <!-- Reset Card Button -->
-                <button id="resetBtn" class="glass-pill px-4 py-2 rounded-full flex items-center gap-2 text-xs sm:text-sm font-medium cursor-pointer" aria-label="Reset Card">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
-                        <path d="M3 3v5h5"/>
-                    </svg>
-                    <span>Reset Card</span>
-                </button>
-            </div>
+            <!-- Reset Card Button -->
+            <button id="resetBtn" class="glass-pill px-4 py-2 rounded-full flex items-center gap-2 text-xs sm:text-sm font-medium cursor-pointer" aria-label="Reset Card">
+                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
+                    <path d="M3 3v5h5"/>
+                </svg>
+                <span>Reset Card</span>
+            </button>
         </div>
 
         <!-- Bottom Hint Pill -->
@@ -173,11 +159,7 @@
         const hintBadge = document.getElementById('hintBadge');
         const statusDot = document.getElementById('statusDot');
         const resetBtn = document.getElementById('resetBtn');
-        const soundBtn = document.getElementById('soundBtn');
-        const soundIcon = document.getElementById('soundIcon');
-        const soundLabel = document.getElementById('soundLabel');
 
-        // Split message safely to preserve emoji characters
         const chars = Array.from(CONFIG.message);
         const nonSpaceTotal = chars.filter(c => c.trim().length > 0).length;
 
@@ -185,7 +167,6 @@
         let height = window.innerHeight;
         let dpr = Math.min(window.devicePixelRatio || 1, 2);
 
-        // Interaction state
         let isDrawing = false;
         let pointerDownPos = null;
         let lastStampPos = null;
@@ -197,32 +178,43 @@
 
         /**
          * ============================================================
-         * WEB AUDIO API (PENTATONIC CHIMES) & HAPTIC VIBRATION
+         * WEB AUDIO API (ALWAYS ON BY DEFAULT) & HAPTIC VIBRATION
          * ============================================================
          */
-        let soundEnabled = true;
         let audioCtx = null;
         const pentatonicNotes = [523.25, 587.33, 659.25, 783.99, 880.00, 1046.50, 1174.66, 1318.51];
         let noteIndex = 0;
         let lastMoveSoundTime = 0;
 
-        function initAudio() {
+        function unlockAudio() {
             try {
                 if (!audioCtx) {
                     const AudioContext = window.AudioContext || window.webkitAudioContext;
-                    if (AudioContext) audioCtx = new AudioContext();
+                    if (!AudioContext) return;
+                    audioCtx = new AudioContext();
                 }
-                if (audioCtx && audioCtx.state === 'suspended') {
+                if (audioCtx.state === 'suspended') {
                     audioCtx.resume();
                 }
+                // Play a 1-sample silent buffer to immediately unlock audio on iOS/Android
+                const buffer = audioCtx.createBuffer(1, 1, 22050);
+                const source = audioCtx.createBufferSource();
+                source.buffer = buffer;
+                source.connect(audioCtx.destination);
+                if (source.start) source.start(0);
             } catch (err) {
-                console.warn('Audio initialization skipped:', err);
+                console.warn('Audio unlock skipped:', err);
             }
         }
 
         function playSparkleChime(isGrand = false) {
-            if (!soundEnabled || !audioCtx) return;
             try {
+                if (!audioCtx) unlockAudio();
+                if (!audioCtx) return;
+                if (audioCtx.state === 'suspended') {
+                    audioCtx.resume();
+                }
+
                 const now = audioCtx.currentTime;
                 const baseFreq = isGrand
                     ? pentatonicNotes[Math.floor(Math.random() * pentatonicNotes.length)] * 1.25
@@ -237,7 +229,7 @@
                 osc.frequency.exponentialRampToValueAtTime(baseFreq * 1.04, now + 0.2);
 
                 gain.gain.setValueAtTime(0.001, now);
-                gain.gain.exponentialRampToValueAtTime(isGrand ? 0.14 : 0.1, now + 0.02);
+                gain.gain.exponentialRampToValueAtTime(isGrand ? 0.16 : 0.12, now + 0.02);
                 gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.42);
 
                 osc.connect(gain);
@@ -258,11 +250,6 @@
                 }
             }
         }
-
-        // Reliably unlock Web Audio on the very first interaction anywhere
-        ['touchstart', 'pointerdown', 'pointerup', 'click'].forEach((evt) => {
-            window.addEventListener(evt, initAudio, { once: true, passive: true });
-        });
 
         /**
          * ============================================================
@@ -289,7 +276,6 @@
         }
 
         function drawBackgroundBase() {
-            // Deep midnight velvet radial gradient
             const grad = bgCtx.createRadialGradient(
                 width * 0.5, height * 0.45, 20,
                 width * 0.5, height * 0.5, Math.max(width, height) * 0.85
@@ -302,7 +288,6 @@
             bgCtx.fillStyle = grad;
             bgCtx.fillRect(0, 0, width, height);
 
-            // Subtle golden starfield
             for (let i = 0; i < 90; i++) {
                 const x = Math.random() * width;
                 const y = Math.random() * height;
@@ -318,7 +303,6 @@
         function drawFoilOverlay() {
             foilCtx.globalCompositeOperation = 'source-over';
 
-            // Shimmering midnight-blue to dark-gold metallic foil
             const grad = foilCtx.createLinearGradient(0, 0, width, height);
             grad.addColorStop(0, '#1a233a');
             grad.addColorStop(0.28, '#2c2519');
@@ -329,7 +313,6 @@
             foilCtx.fillStyle = grad;
             foilCtx.fillRect(0, 0, width, height);
 
-            // Diagonal brushed sheen lines
             foilCtx.save();
             foilCtx.strokeStyle = 'rgba(255, 223, 128, 0.045)';
             foilCtx.lineWidth = 1.5;
@@ -341,7 +324,6 @@
             }
             foilCtx.restore();
 
-            // Golden sparkle speckles across the foil
             const sparkleCount = Math.floor((width * height) / 1400);
             for (let i = 0; i < sparkleCount; i++) {
                 const x = Math.random() * width;
@@ -357,7 +339,6 @@
                 foilCtx.fill();
             }
 
-            // Centered subtle watermark '2027 / SCRATCH OR TAP'
             foilCtx.save();
             foilCtx.translate(width / 2, height / 2);
             foilCtx.textAlign = 'center';
@@ -460,7 +441,6 @@
                 bgCtx.save();
                 bgCtx.translate(x, y);
 
-                // Keep text upright even when dragging right-to-left
                 let readableAngle = angle;
                 if (readableAngle > Math.PI / 2 || readableAngle < -Math.PI / 2) {
                     readableAngle += Math.PI;
@@ -474,14 +454,12 @@
                 bgCtx.textAlign = 'center';
                 bgCtx.textBaseline = 'middle';
 
-                // Outer golden glow
                 const color = CONFIG.colors[(charIndex - 1) % 3];
                 bgCtx.shadowColor = '#FFD700';
                 bgCtx.shadowBlur = 16;
                 bgCtx.fillStyle = color;
                 bgCtx.fillText(ch, 0, 0);
 
-                // Crisp bright core highlight
                 bgCtx.shadowBlur = 4;
                 bgCtx.fillStyle = '#FFF9E6';
                 bgCtx.fillText(ch, 0, 0);
@@ -515,7 +493,6 @@
             bgCtx.shadowBlur = 18;
 
             if (type === 0) {
-                // 4-point star
                 bgCtx.fillStyle = color;
                 bgCtx.beginPath();
                 for (let i = 0; i < 8; i++) {
@@ -527,7 +504,6 @@
                 bgCtx.closePath();
                 bgCtx.fill();
             } else if (type === 1) {
-                // Firework burst
                 bgCtx.strokeStyle = color;
                 bgCtx.lineWidth = 1.8;
                 const rays = 8 + Math.floor(Math.random() * 5);
@@ -539,7 +515,6 @@
                     bgCtx.stroke();
                 }
             } else if (type === 2) {
-                // Concentric rings
                 bgCtx.strokeStyle = color;
                 bgCtx.lineWidth = 2;
                 bgCtx.beginPath();
@@ -551,7 +526,6 @@
                 bgCtx.arc(0, 0, size * 0.42, 0, Math.PI * 2);
                 bgCtx.stroke();
             } else if (type === 3) {
-                // Bezier swirl
                 bgCtx.strokeStyle = color;
                 bgCtx.lineWidth = 2.4;
                 bgCtx.lineCap = 'round';
@@ -560,7 +534,6 @@
                 bgCtx.bezierCurveTo(-size * 0.3, size, size * 0.3, -size, size, size * 0.4);
                 bgCtx.stroke();
             } else {
-                // Diamond cluster
                 for (let i = 0; i < 4; i++) {
                     const ox = (Math.random() - 0.5) * size * 1.4;
                     const oy = (Math.random() - 0.5) * size * 1.4;
@@ -611,7 +584,7 @@
                 const p = particles[i];
                 p.x += p.vx;
                 p.y += p.vy;
-                p.vy += 0.05; // Gravity
+                p.vy += 0.05;
                 p.alpha -= p.decay;
 
                 if (p.alpha <= 0) {
@@ -647,7 +620,8 @@
         }
 
         foilCanvas.addEventListener('pointerdown', (e) => {
-            initAudio();
+            unlockAudio();
+            playSparkleChime(false); // Play immediately on touch
             foilCanvas.setPointerCapture(e.pointerId);
             const pos = getPointerPos(e);
 
@@ -671,11 +645,8 @@
             }
 
             scratchSegment(lastStampPos.x, lastStampPos.y, pos.x, pos.y);
-
-            // Live sparkle trail continuously follows finger movement
             spawnBurst(pos.x, pos.y, 2, false);
 
-            // Soft chime sounds during movement throttled to 120ms
             const now = Date.now();
             if (now - lastMoveSoundTime > 120) {
                 playSparkleChime(false);
@@ -724,14 +695,8 @@
          * CONTROLS & INITIALIZATION
          * ============================================================
          */
-        soundBtn.addEventListener('click', () => {
-            initAudio();
-            soundEnabled = !soundEnabled;
-            soundIcon.textContent = soundEnabled ? '🔊' : '🔇';
-            soundLabel.textContent = soundEnabled ? 'Sound On' : 'Muted';
-        });
-
         resetBtn.addEventListener('click', () => {
+            unlockAudio();
             initCard();
         });
 
@@ -746,4 +711,3 @@
     </script>
 </body>
 </html>
-```
