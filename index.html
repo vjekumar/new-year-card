@@ -4,7 +4,6 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Happy New Year 2027 ✨</title>
-    <!-- Load Google Fonts with safe system fallbacks -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
@@ -27,7 +26,6 @@
             touch-action: none;
         }
 
-        /* Three stacked full-viewport canvases */
         canvas {
             position: fixed;
             top: 0;
@@ -42,7 +40,6 @@
         #foilCanvas { z-index: 2; cursor: crosshair; }
         #particleCanvas { z-index: 3; pointer-events: none; }
 
-        /* Minimal floating glass-pill UI overlay */
         .ui-layer {
             position: fixed;
             z-index: 10;
@@ -127,16 +124,10 @@
 </head>
 <body>
 
-    <!-- Layer 1: Revealed wish & abstract glowing artwork -->
     <canvas id="bgCanvas"></canvas>
-
-    <!-- Layer 2: Scratchable midnight-blue to dark-gold shimmering foil -->
     <canvas id="foilCanvas"></canvas>
-
-    <!-- Layer 3: Live sparkler & confetti particles -->
     <canvas id="particleCanvas"></canvas>
 
-    <!-- Minimal Floating UI (No sound toggle button; sound is always ON by default) -->
     <div class="ui-layer">
         <div class="top-row">
             <div class="glass-pill" style="cursor: default;">
@@ -161,11 +152,6 @@
     </div>
 
     <script>
-        /**
-         * ============================================================
-         * CONFIGURATION
-         * ============================================================
-         */
         const CONFIG = {
             message: "HAPPY NEW YEAR 2027! ✨",
             letterSpacing: 32,
@@ -192,7 +178,6 @@
         const statusDot = document.getElementById('statusDot');
         const resetBtn = document.getElementById('resetBtn');
 
-        // Split safely to preserve emoji characters
         const chars = Array.from(CONFIG.message);
         const nonSpaceTotal = chars.filter(c => c.trim().length > 0).length;
 
@@ -208,12 +193,9 @@
         let messageComplete = false;
         let particles = [];
 
-        /**
-         * ============================================================
-         * WEB AUDIO API (INSTANT FIRST-TOUCH UNLOCK) & HAPTIC VIBRATION
-         * ============================================================
-         */
+        // Web Audio API (synchronous first-touch unlock & playback)
         let audioCtx = null;
+        let audioUnlocked = false;
         const pentatonicNotes = [523.25, 587.33, 659.25, 783.99, 880.00, 1046.50, 1174.66, 1318.51];
         let noteIndex = 0;
         let lastMoveSoundTime = 0;
@@ -227,70 +209,63 @@
             return audioCtx;
         }
 
-        function unlockAudio() {
+        function unlockAndPlay(isGrand = false) {
             try {
                 const ctx = getAudioContext();
-                if (!ctx) return null;
+                if (!ctx) return;
 
                 if (ctx.state === 'suspended') {
                     ctx.resume();
                 }
 
-                // 1-sample silent buffer immediately unlocks mobile audio
-                const buffer = ctx.createBuffer(1, 1, 22050);
-                const source = ctx.createBufferSource();
-                source.buffer = buffer;
-                source.connect(ctx.destination);
-                if (source.start) source.start(0);
-
-                return ctx;
-            } catch (err) {
-                return null;
-            }
-        }
-
-        function triggerOscillator(ctx, isGrand) {
-            const now = ctx.currentTime;
-            const baseFreq = isGrand
-                ? pentatonicNotes[Math.floor(Math.random() * pentatonicNotes.length)] * 1.25
-                : pentatonicNotes[noteIndex % pentatonicNotes.length];
-            noteIndex++;
-
-            const osc = ctx.createOscillator();
-            const gain = ctx.createGain();
-
-            osc.type = isGrand ? 'triangle' : 'sine';
-            osc.frequency.setValueAtTime(baseFreq, now);
-            osc.frequency.exponentialRampToValueAtTime(baseFreq * 1.04, now + 0.2);
-
-            gain.gain.setValueAtTime(0.001, now);
-            gain.gain.exponentialRampToValueAtTime(isGrand ? 0.16 : 0.12, now + 0.02);
-            gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.42);
-
-            osc.connect(gain);
-            gain.connect(ctx.destination);
-            osc.start(now);
-            osc.stop(now + 0.45);
-        }
-
-        function playSparkleChime(isGrand = false) {
-            try {
-                const ctx = unlockAudio();
-                if (!ctx) return;
-
-                if (ctx.state === 'suspended') {
-                    // Wait for browser to finish waking up audio, then play immediately
-                    ctx.resume().then(() => {
-                        triggerOscillator(ctx, isGrand);
-                    }).catch(() => {});
-                } else {
-                    triggerOscillator(ctx, isGrand);
+                // 1-sample silent buffer for iOS Safari / mobile unlock
+                if (!audioUnlocked) {
+                    const buffer = ctx.createBuffer(1, 1, 22050);
+                    const source = ctx.createBufferSource();
+                    source.buffer = buffer;
+                    source.connect(ctx.destination);
+                    if (source.start) source.start(0);
+                    audioUnlocked = true;
                 }
+
+                const now = ctx.currentTime;
+                const baseFreq = isGrand
+                    ? pentatonicNotes[Math.floor(Math.random() * pentatonicNotes.length)] * 1.25
+                    : pentatonicNotes[noteIndex % pentatonicNotes.length];
+                noteIndex++;
+
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+
+                osc.type = isGrand ? 'triangle' : 'sine';
+                osc.frequency.setValueAtTime(baseFreq, now);
+                osc.frequency.exponentialRampToValueAtTime(baseFreq * 1.04, now + 0.2);
+
+                gain.gain.setValueAtTime(0.001, now);
+                gain.gain.exponentialRampToValueAtTime(isGrand ? 0.16 : 0.12, now + 0.02);
+                gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.42);
+
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.start(now);
+                osc.stop(now + 0.45);
             } catch (err) {}
         }
 
-        // Pre-unlock on the very first touch anywhere on the page
-        window.addEventListener('touchstart', unlockAudio, { once: true, passive: true });
+        function playSparkleChime(isGrand = false) {
+            unlockAndPlay(isGrand);
+        }
+
+        // Play immediately on touchstart (mobile) and mousedown (desktop)
+        foilCanvas.addEventListener('touchstart', () => {
+            unlockAndPlay(false);
+            lastMoveSoundTime = Date.now();
+        }, { passive: true });
+
+        foilCanvas.addEventListener('mousedown', () => {
+            unlockAndPlay(false);
+            lastMoveSoundTime = Date.now();
+        });
 
         function gentleVibrate(duration = CONFIG.vibrateMs) {
             if (navigator.vibrate) {
@@ -300,11 +275,6 @@
             }
         }
 
-        /**
-         * ============================================================
-         * CANVAS SIZING & FOIL GENERATION
-         * ============================================================
-         */
         function resizeCanvases() {
             width = window.innerWidth;
             height = window.innerHeight;
@@ -337,7 +307,6 @@
             bgCtx.fillStyle = grad;
             bgCtx.fillRect(0, 0, width, height);
 
-            // 90 subtle golden stars
             for (let i = 0; i < 90; i++) {
                 const x = Math.random() * width;
                 const y = Math.random() * height;
@@ -353,7 +322,6 @@
         function drawFoilOverlay() {
             foilCtx.globalCompositeOperation = 'source-over';
 
-            // Shimmering midnight-blue to dark-gold metallic gradient
             const grad = foilCtx.createLinearGradient(0, 0, width, height);
             grad.addColorStop(0, '#1a233a');
             grad.addColorStop(0.28, '#2c2519');
@@ -364,7 +332,6 @@
             foilCtx.fillStyle = grad;
             foilCtx.fillRect(0, 0, width, height);
 
-            // Diagonal brushed metallic sheen lines
             foilCtx.save();
             foilCtx.strokeStyle = 'rgba(255, 223, 128, 0.045)';
             foilCtx.lineWidth = 1.5;
@@ -376,7 +343,6 @@
             }
             foilCtx.restore();
 
-            // Golden & white sparkle speckles
             const sparkleCount = Math.floor((width * height) / 1400);
             for (let i = 0; i < sparkleCount; i++) {
                 const x = Math.random() * width;
@@ -392,7 +358,6 @@
                 foilCtx.fill();
             }
 
-            // Centered subtle watermark '2027' / 'SCRATCH OR TAP'
             foilCtx.save();
             foilCtx.translate(width / 2, height / 2);
             foilCtx.textAlign = 'center';
@@ -422,11 +387,6 @@
             updateUI();
         }
 
-        /**
-         * ============================================================
-         * UI UPDATES
-         * ============================================================
-         */
         function updateUI() {
             if (messageComplete) {
                 progressText.textContent = "Wish Revealed! ✨";
@@ -451,11 +411,6 @@
             }
         }
 
-        /**
-         * ============================================================
-         * SCRATCHING, TEXT-ON-PATH & ABSTRACT ART
-         * ============================================================
-         */
         function scratchCircle(x, y, radius = CONFIG.scratchRadius) {
             foilCtx.save();
             foilCtx.globalCompositeOperation = 'destination-out';
@@ -496,7 +451,6 @@
                 bgCtx.save();
                 bgCtx.translate(x, y);
 
-                // Keep text upright even when dragging right-to-left
                 let readableAngle = angle;
                 if (readableAngle > Math.PI / 2 || readableAngle < -Math.PI / 2) {
                     readableAngle += Math.PI;
@@ -549,7 +503,6 @@
             bgCtx.shadowBlur = 18;
 
             if (type === 0) {
-                // 4-point star
                 bgCtx.fillStyle = color;
                 bgCtx.beginPath();
                 for (let i = 0; i < 8; i++) {
@@ -561,7 +514,6 @@
                 bgCtx.closePath();
                 bgCtx.fill();
             } else if (type === 1) {
-                // Firework burst
                 bgCtx.strokeStyle = color;
                 bgCtx.lineWidth = 1.8;
                 const rays = 8 + Math.floor(Math.random() * 5);
@@ -573,7 +525,6 @@
                     bgCtx.stroke();
                 }
             } else if (type === 2) {
-                // Concentric rings
                 bgCtx.strokeStyle = color;
                 bgCtx.lineWidth = 2;
                 bgCtx.beginPath();
@@ -585,7 +536,6 @@
                 bgCtx.arc(0, 0, size * 0.42, 0, Math.PI * 2);
                 bgCtx.stroke();
             } else if (type === 3) {
-                // Bezier swirl
                 bgCtx.strokeStyle = color;
                 bgCtx.lineWidth = 2.4;
                 bgCtx.lineCap = 'round';
@@ -594,7 +544,6 @@
                 bgCtx.bezierCurveTo(-size * 0.3, size, size * 0.3, -size, size, size * 0.4);
                 bgCtx.stroke();
             } else {
-                // Diamond cluster
                 for (let i = 0; i < 4; i++) {
                     const ox = (Math.random() - 0.5) * size * 1.4;
                     const oy = (Math.random() - 0.5) * size * 1.4;
@@ -616,11 +565,6 @@
             gentleVibrate(10);
         }
 
-        /**
-         * ============================================================
-         * LIVE SPARKLER / CONFETTI PARTICLE SYSTEM
-         * ============================================================
-         */
         function spawnBurst(x, y, count = 6, isGrand = false) {
             for (let i = 0; i < count; i++) {
                 const angle = Math.random() * Math.PI * 2;
@@ -645,7 +589,7 @@
                 const p = particles[i];
                 p.x += p.vx;
                 p.y += p.vy;
-                p.vy += 0.05; // Gentle gravity
+                p.vy += 0.05;
                 p.alpha -= p.decay;
 
                 if (p.alpha <= 0) {
@@ -667,11 +611,6 @@
             requestAnimationFrame(animateParticles);
         }
 
-        /**
-         * ============================================================
-         * POINTER EVENT HANDLERS (Tap vs. Drag)
-         * ============================================================
-         */
         function getPointerPos(e) {
             const rect = foilCanvas.getBoundingClientRect();
             return {
@@ -681,7 +620,6 @@
         }
 
         foilCanvas.addEventListener('pointerdown', (e) => {
-            playSparkleChime(false);
             if (foilCanvas.setPointerCapture) {
                 try { foilCanvas.setPointerCapture(e.pointerId); } catch (err) {}
             }
@@ -752,19 +690,13 @@
         foilCanvas.addEventListener('pointerup', handlePointerEnd);
         foilCanvas.addEventListener('pointercancel', handlePointerEnd);
 
-        /**
-         * ============================================================
-         * CONTROLS & IMMEDIATE INITIALIZATION
-         * ============================================================
-         */
         resetBtn.addEventListener('click', () => {
-            unlockAudio();
+            unlockAndPlay(false);
             initCard();
         });
 
         window.addEventListener('resize', resizeCanvases);
 
-        // Initialize immediately without waiting for window.onload
         resizeCanvases();
         animateParticles();
     </script>
