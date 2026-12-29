@@ -170,7 +170,6 @@
     let lastPoint = null;
     let lastScratchPoint = null;
     let accumDist = 0;
-    let movedDuringPointer = false;
     let particles = [];
     let soundEnabled = true;
 
@@ -369,12 +368,11 @@
     canvas.addEventListener("pointerdown", (e) => {
       initAudio();
       isDrawing = true;
-      movedDuringPointer = false;
       accumDist = 0;
       lastPoint = { x: e.clientX, y: e.clientY };
       lastScratchPoint = { x: e.clientX, y: e.clientY };
-      paintScratchSpot(e.clientX, e.clientY, CONFIG.scratchRadius);
-      spawnSparkles(e.clientX, e.clientY, 6);
+      // Immediately stamp a letter or art piece right when the finger touches down
+      handleStamp(e.clientX, e.clientY, 0);
     });
 
     canvas.addEventListener("pointermove", (e) => {
@@ -392,7 +390,6 @@
       const dist = Math.hypot(dx, dy);
 
       if (dist > 4) spawnSparkles(x, y, 2);
-      if (dist > 8) movedDuringPointer = true;
       accumDist += dist;
 
       if (accumDist >= CONFIG.stepDistance) {
@@ -404,10 +401,6 @@
     });
 
     function endPointer() {
-      if (!isDrawing) return;
-      if (!movedDuringPointer && lastPoint) {
-        handleStamp(lastPoint.x, lastPoint.y, 0);
-      }
       isDrawing = false;
       lastPoint = null;
       lastScratchPoint = null;
