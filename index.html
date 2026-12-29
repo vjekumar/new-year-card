@@ -1,9 +1,11 @@
+```html
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Happy New Year 2027 ✨</title>
+    <!-- Load Google Fonts with safe system fallbacks -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
@@ -26,6 +28,7 @@
             touch-action: none;
         }
 
+        /* Three stacked full-viewport canvases */
         canvas {
             position: fixed;
             top: 0;
@@ -40,6 +43,7 @@
         #foilCanvas { z-index: 2; cursor: crosshair; }
         #particleCanvas { z-index: 3; pointer-events: none; }
 
+        /* Minimal floating glass-pill UI overlay */
         .ui-layer {
             position: fixed;
             z-index: 10;
@@ -85,6 +89,12 @@
             transition: all 0.25s ease;
         }
 
+        .glass-pill:hover {
+            background: rgba(30, 41, 59, 0.75);
+            border-color: rgba(245, 208, 118, 0.55);
+            transform: translateY(-1px);
+        }
+
         .glass-pill:active {
             transform: scale(0.96);
         }
@@ -95,6 +105,7 @@
             border-radius: 50%;
             background: #fcd34d;
             box-shadow: 0 0 8px rgba(252, 211, 77, 0.9);
+            transition: background 0.3s ease, box-shadow 0.3s ease;
         }
 
         .status-dot.complete {
@@ -117,10 +128,16 @@
 </head>
 <body>
 
+    <!-- Layer 1: Revealed wish & abstract glowing artwork -->
     <canvas id="bgCanvas"></canvas>
+
+    <!-- Layer 2: Scratchable midnight-blue to dark-gold shimmering foil -->
     <canvas id="foilCanvas"></canvas>
+
+    <!-- Layer 3: Live sparkler & confetti particles -->
     <canvas id="particleCanvas"></canvas>
 
+    <!-- Minimal Floating UI (No sound toggle button; sound is always ON by default) -->
     <div class="ui-layer">
         <div class="top-row">
             <div class="glass-pill" style="cursor: default;">
@@ -145,6 +162,11 @@
     </div>
 
     <script>
+        /**
+         * ============================================================
+         * CONFIGURATION
+         * ============================================================
+         */
         const CONFIG = {
             message: "HAPPY NEW YEAR 2027! ✨",
             letterSpacing: 32,
@@ -171,6 +193,7 @@
         const statusDot = document.getElementById('statusDot');
         const resetBtn = document.getElementById('resetBtn');
 
+        // Split safely to preserve emoji characters
         const chars = Array.from(CONFIG.message);
         const nonSpaceTotal = chars.filter(c => c.trim().length > 0).length;
 
@@ -186,7 +209,11 @@
         let messageComplete = false;
         let particles = [];
 
-        // Web Audio API (Always ON by default)
+        /**
+         * ============================================================
+         * WEB AUDIO API (ALWAYS ON BY DEFAULT) & HAPTIC VIBRATION
+         * ============================================================
+         */
         let audioCtx = null;
         const pentatonicNotes = [523.25, 587.33, 659.25, 783.99, 880.00, 1046.50, 1174.66, 1318.51];
         let noteIndex = 0;
@@ -202,6 +229,7 @@
                 if (audioCtx.state === 'suspended') {
                     audioCtx.resume();
                 }
+                // 1-sample silent buffer immediately unlocks mobile audio
                 const buffer = audioCtx.createBuffer(1, 1, 22050);
                 const source = audioCtx.createBufferSource();
                 source.buffer = buffer;
@@ -250,6 +278,11 @@
             }
         }
 
+        /**
+         * ============================================================
+         * CANVAS SIZING & FOIL GENERATION
+         * ============================================================
+         */
         function resizeCanvases() {
             width = window.innerWidth;
             height = window.innerHeight;
@@ -282,6 +315,7 @@
             bgCtx.fillStyle = grad;
             bgCtx.fillRect(0, 0, width, height);
 
+            // 90 subtle golden stars
             for (let i = 0; i < 90; i++) {
                 const x = Math.random() * width;
                 const y = Math.random() * height;
@@ -297,6 +331,7 @@
         function drawFoilOverlay() {
             foilCtx.globalCompositeOperation = 'source-over';
 
+            // Shimmering midnight-blue to dark-gold metallic gradient
             const grad = foilCtx.createLinearGradient(0, 0, width, height);
             grad.addColorStop(0, '#1a233a');
             grad.addColorStop(0.28, '#2c2519');
@@ -307,6 +342,7 @@
             foilCtx.fillStyle = grad;
             foilCtx.fillRect(0, 0, width, height);
 
+            // Diagonal brushed metallic sheen lines
             foilCtx.save();
             foilCtx.strokeStyle = 'rgba(255, 223, 128, 0.045)';
             foilCtx.lineWidth = 1.5;
@@ -318,6 +354,7 @@
             }
             foilCtx.restore();
 
+            // Golden & white sparkle speckles
             const sparkleCount = Math.floor((width * height) / 1400);
             for (let i = 0; i < sparkleCount; i++) {
                 const x = Math.random() * width;
@@ -333,6 +370,7 @@
                 foilCtx.fill();
             }
 
+            // Centered subtle watermark '2027' / 'SCRATCH OR TAP'
             foilCtx.save();
             foilCtx.translate(width / 2, height / 2);
             foilCtx.textAlign = 'center';
@@ -362,6 +400,11 @@
             updateUI();
         }
 
+        /**
+         * ============================================================
+         * UI UPDATES
+         * ============================================================
+         */
         function updateUI() {
             if (messageComplete) {
                 progressText.textContent = "Wish Revealed! ✨";
@@ -386,6 +429,11 @@
             }
         }
 
+        /**
+         * ============================================================
+         * SCRATCHING, TEXT-ON-PATH & ABSTRACT ART
+         * ============================================================
+         */
         function scratchCircle(x, y, radius = CONFIG.scratchRadius) {
             foilCtx.save();
             foilCtx.globalCompositeOperation = 'destination-out';
@@ -426,6 +474,7 @@
                 bgCtx.save();
                 bgCtx.translate(x, y);
 
+                // Keep text upright even when dragging right-to-left
                 let readableAngle = angle;
                 if (readableAngle > Math.PI / 2 || readableAngle < -Math.PI / 2) {
                     readableAngle += Math.PI;
@@ -478,6 +527,7 @@
             bgCtx.shadowBlur = 18;
 
             if (type === 0) {
+                // 4-point star
                 bgCtx.fillStyle = color;
                 bgCtx.beginPath();
                 for (let i = 0; i < 8; i++) {
@@ -489,6 +539,7 @@
                 bgCtx.closePath();
                 bgCtx.fill();
             } else if (type === 1) {
+                // Firework burst
                 bgCtx.strokeStyle = color;
                 bgCtx.lineWidth = 1.8;
                 const rays = 8 + Math.floor(Math.random() * 5);
@@ -500,6 +551,7 @@
                     bgCtx.stroke();
                 }
             } else if (type === 2) {
+                // Concentric rings
                 bgCtx.strokeStyle = color;
                 bgCtx.lineWidth = 2;
                 bgCtx.beginPath();
@@ -511,6 +563,7 @@
                 bgCtx.arc(0, 0, size * 0.42, 0, Math.PI * 2);
                 bgCtx.stroke();
             } else if (type === 3) {
+                // Bezier swirl
                 bgCtx.strokeStyle = color;
                 bgCtx.lineWidth = 2.4;
                 bgCtx.lineCap = 'round';
@@ -519,6 +572,7 @@
                 bgCtx.bezierCurveTo(-size * 0.3, size, size * 0.3, -size, size, size * 0.4);
                 bgCtx.stroke();
             } else {
+                // Diamond cluster
                 for (let i = 0; i < 4; i++) {
                     const ox = (Math.random() - 0.5) * size * 1.4;
                     const oy = (Math.random() - 0.5) * size * 1.4;
@@ -540,6 +594,11 @@
             gentleVibrate(10);
         }
 
+        /**
+         * ============================================================
+         * LIVE SPARKLER / CONFETTI PARTICLE SYSTEM
+         * ============================================================
+         */
         function spawnBurst(x, y, count = 6, isGrand = false) {
             for (let i = 0; i < count; i++) {
                 const angle = Math.random() * Math.PI * 2;
@@ -564,7 +623,7 @@
                 const p = particles[i];
                 p.x += p.vx;
                 p.y += p.vy;
-                p.vy += 0.05;
+                p.vy += 0.05; // Gentle gravity
                 p.alpha -= p.decay;
 
                 if (p.alpha <= 0) {
@@ -586,6 +645,11 @@
             requestAnimationFrame(animateParticles);
         }
 
+        /**
+         * ============================================================
+         * POINTER EVENT HANDLERS (Tap vs. Drag)
+         * ============================================================
+         */
         function getPointerPos(e) {
             const rect = foilCanvas.getBoundingClientRect();
             return {
@@ -667,6 +731,11 @@
         foilCanvas.addEventListener('pointerup', handlePointerEnd);
         foilCanvas.addEventListener('pointercancel', handlePointerEnd);
 
+        /**
+         * ============================================================
+         * CONTROLS & IMMEDIATE INITIALIZATION
+         * ============================================================
+         */
         resetBtn.addEventListener('click', () => {
             unlockAudio();
             initCard();
@@ -674,9 +743,10 @@
 
         window.addEventListener('resize', resizeCanvases);
 
-        // Start immediately without waiting for external fonts/CDN
+        // Initialize immediately without waiting for window.onload
         resizeCanvases();
         animateParticles();
     </script>
 </body>
 </html>
+```
