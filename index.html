@@ -1,4 +1,3 @@
-```html
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -211,7 +210,7 @@
 
         /**
          * ============================================================
-         * WEB AUDIO API (ALWAYS ON BY DEFAULT) & HAPTIC VIBRATION
+         * WEB AUDIO API (INSTANT FIRST-TOUCH UNLOCK) & HAPTIC VIBRATION
          * ============================================================
          */
         let audioCtx = null;
@@ -219,56 +218,79 @@
         let noteIndex = 0;
         let lastMoveSoundTime = 0;
 
+        function getAudioContext() {
+            if (!audioCtx) {
+                const AudioContext = window.AudioContext || window.webkitAudioContext;
+                if (!AudioContext) return null;
+                audioCtx = new AudioContext();
+            }
+            return audioCtx;
+        }
+
         function unlockAudio() {
             try {
-                if (!audioCtx) {
-                    const AudioContext = window.AudioContext || window.webkitAudioContext;
-                    if (!AudioContext) return;
-                    audioCtx = new AudioContext();
+                const ctx = getAudioContext();
+                if (!ctx) return null;
+
+                if (ctx.state === 'suspended') {
+                    ctx.resume();
                 }
-                if (audioCtx.state === 'suspended') {
-                    audioCtx.resume();
-                }
+
                 // 1-sample silent buffer immediately unlocks mobile audio
-                const buffer = audioCtx.createBuffer(1, 1, 22050);
-                const source = audioCtx.createBufferSource();
+                const buffer = ctx.createBuffer(1, 1, 22050);
+                const source = ctx.createBufferSource();
                 source.buffer = buffer;
-                source.connect(audioCtx.destination);
+                source.connect(ctx.destination);
                 if (source.start) source.start(0);
-            } catch (err) {}
+
+                return ctx;
+            } catch (err) {
+                return null;
+            }
+        }
+
+        function triggerOscillator(ctx, isGrand) {
+            const now = ctx.currentTime;
+            const baseFreq = isGrand
+                ? pentatonicNotes[Math.floor(Math.random() * pentatonicNotes.length)] * 1.25
+                : pentatonicNotes[noteIndex % pentatonicNotes.length];
+            noteIndex++;
+
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+
+            osc.type = isGrand ? 'triangle' : 'sine';
+            osc.frequency.setValueAtTime(baseFreq, now);
+            osc.frequency.exponentialRampToValueAtTime(baseFreq * 1.04, now + 0.2);
+
+            gain.gain.setValueAtTime(0.001, now);
+            gain.gain.exponentialRampToValueAtTime(isGrand ? 0.16 : 0.12, now + 0.02);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.42);
+
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(now);
+            osc.stop(now + 0.45);
         }
 
         function playSparkleChime(isGrand = false) {
             try {
-                if (!audioCtx) unlockAudio();
-                if (!audioCtx) return;
-                if (audioCtx.state === 'suspended') {
-                    audioCtx.resume();
+                const ctx = unlockAudio();
+                if (!ctx) return;
+
+                if (ctx.state === 'suspended') {
+                    // Wait for browser to finish waking up audio, then play immediately
+                    ctx.resume().then(() => {
+                        triggerOscillator(ctx, isGrand);
+                    }).catch(() => {});
+                } else {
+                    triggerOscillator(ctx, isGrand);
                 }
-
-                const now = audioCtx.currentTime;
-                const baseFreq = isGrand
-                    ? pentatonicNotes[Math.floor(Math.random() * pentatonicNotes.length)] * 1.25
-                    : pentatonicNotes[noteIndex % pentatonicNotes.length];
-                noteIndex++;
-
-                const osc = audioCtx.createOscillator();
-                const gain = audioCtx.createGain();
-
-                osc.type = isGrand ? 'triangle' : 'sine';
-                osc.frequency.setValueAtTime(baseFreq, now);
-                osc.frequency.exponentialRampToValueAtTime(baseFreq * 1.04, now + 0.2);
-
-                gain.gain.setValueAtTime(0.001, now);
-                gain.gain.exponentialRampToValueAtTime(isGrand ? 0.16 : 0.12, now + 0.02);
-                gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.42);
-
-                osc.connect(gain);
-                gain.connect(audioCtx.destination);
-                osc.start(now);
-                osc.stop(now + 0.45);
             } catch (err) {}
         }
+
+        // Pre-unlock on the very first touch anywhere on the page
+        window.addEventListener('touchstart', unlockAudio, { once: true, passive: true });
 
         function gentleVibrate(duration = CONFIG.vibrateMs) {
             if (navigator.vibrate) {
@@ -659,7 +681,6 @@
         }
 
         foilCanvas.addEventListener('pointerdown', (e) => {
-            unlockAudio();
             playSparkleChime(false);
             if (foilCanvas.setPointerCapture) {
                 try { foilCanvas.setPointerCapture(e.pointerId); } catch (err) {}
@@ -749,4 +770,3 @@
     </script>
 </body>
 </html>
-```
