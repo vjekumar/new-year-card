@@ -76,7 +76,7 @@
       left: 50%;
       transform: translateX(-50%);
       color: #2b1d02;
-      background: rgba(255, 233, 168, 0.85);
+      background: rgba(255, 233, 168, 0.9);
       padding: 6px 14px;
       border-radius: 999px;
       font-size: 13px;
@@ -104,11 +104,11 @@
   <script>
     const CONFIG = {
       message: "HAPPY NEW YEAR 2027! ✨",
-      stepDistance: 30,      // Distance between stamped letters when dragging
-      fontSize: 34,          // Base letter size
-      scratchRadius: 34,     // Size of the eraser brush on the gold foil
-      sparkleCount: 10,      // Sparkles spawned per stamp
-      vibrateMs: 14          // Gentle haptic tap in milliseconds
+      stepDistance: 30,
+      fontSize: 34,
+      scratchRadius: 34,
+      sparkleCount: 10,
+      vibrateMs: 14
     };
 
     const canvas = document.getElementById("canvas");
@@ -120,17 +120,14 @@
 
     let width = window.innerWidth;
     let height = window.innerHeight;
-    let dpr = Math.min(window.devicePixelRatio || 1, 2);
 
-    // Layer 1: Revealed glowing letters & abstract art
+    // Use 1:1 CSS pixel dimensions on offscreen layers for maximum mobile compatibility
     const artCanvas = document.createElement("canvas");
     const artCtx = artCanvas.getContext("2d");
 
-    // Layer 2: Gold foil scratch-off covering with subtle zigzag pattern
     const foilCanvas = document.createElement("canvas");
     const foilCtx = foilCanvas.getContext("2d");
 
-    // Card state
     const chars = Array.from(CONFIG.message);
     let charIndex = 0;
     let isDrawing = false;
@@ -141,7 +138,6 @@
     let particles = [];
     let soundEnabled = true;
 
-    // Web Audio API (Magic wand chimes)
     let audioCtx = null;
     const pentatonicNotes = [523.25, 587.33, 659.25, 783.99, 880.00, 1046.50, 1174.66, 1318.51];
     let noteIndex = 0;
@@ -203,50 +199,50 @@
       foilCtx.fillStyle = grad;
       foilCtx.fillRect(0, 0, width, height);
 
-      // Subtle repeating zigzag chevron scratch-card pattern
-      foilCtx.strokeStyle = "rgba(255, 255, 255, 0.22)";
+      // Subtle repeating zigzag pattern
+      foilCtx.strokeStyle = "rgba(255, 255, 255, 0.24)";
       foilCtx.lineWidth = 1.6;
       const zigW = 28;
       const zigH = 14;
       for (let y = -zigH; y < height + zigH; y += zigH * 1.4) {
         foilCtx.beginPath();
+        foilCtx.moveTo(-zigW, y);
         for (let x = -zigW; x <= width + zigW; x += zigW) {
-          foilCtx.lineTo(x, y);
           foilCtx.lineTo(x + zigW / 2, y + zigH * 0.65);
+          foilCtx.lineTo(x + zigW, y);
         }
         foilCtx.stroke();
       }
 
-      // Alternating dark-gold zigzag shadow for embossed foil feel
+      // Alternating dark-gold zigzag shadow
       foilCtx.strokeStyle = "rgba(110, 72, 0, 0.14)";
       foilCtx.lineWidth = 1.2;
       for (let y = -zigH + 4; y < height + zigH; y += zigH * 1.4) {
         foilCtx.beginPath();
+        foilCtx.moveTo(-zigW, y);
         for (let x = -zigW; x <= width + zigW; x += zigW) {
-          foilCtx.lineTo(x, y);
           foilCtx.lineTo(x + zigW / 2, y + zigH * 0.65);
+          foilCtx.lineTo(x + zigW, y);
         }
         foilCtx.stroke();
       }
 
-      // Fine metallic shimmer speckles
+      // Metallic shimmer speckles
       for (let i = 0; i < Math.floor((width * height) / 900); i++) {
-        const sx = Math.random() * width;
-        const sy = Math.random() * height;
         foilCtx.fillStyle = Math.random() > 0.5
           ? "rgba(255, 255, 255, 0.18)"
           : "rgba(92, 60, 0, 0.12)";
-        foilCtx.fillRect(sx, sy, 2, 2);
+        foilCtx.fillRect(Math.random() * width, Math.random() * height, 2, 2);
       }
 
-      // Subtle embossed center prompt on the foil
+      // Center embossed prompt
       foilCtx.textAlign = "center";
       foilCtx.textBaseline = "middle";
       foilCtx.font = `700 ${Math.min(width * 0.065, 30)}px 'Cinzel Decorative', Georgia, serif`;
-      foilCtx.fillStyle = "rgba(105, 68, 0, 0.35)";
+      foilCtx.fillStyle = "rgba(105, 68, 0, 0.38)";
       foilCtx.fillText("SCRATCH HERE", width / 2, height / 2 - 14);
       foilCtx.font = "600 13px 'Poppins', sans-serif";
-      foilCtx.fillStyle = "rgba(105, 68, 0, 0.42)";
+      foilCtx.fillStyle = "rgba(105, 68, 0, 0.45)";
       foilCtx.fillText("2027 MAGIC CARD ✨", width / 2, height / 2 + 18);
 
       foilCtx.restore();
@@ -277,19 +273,15 @@
     function resize() {
       width = window.innerWidth;
       height = window.innerHeight;
-      dpr = Math.min(window.devicePixelRatio || 1, 2);
 
-      canvas.width = width * dpr;
-      canvas.height = height * dpr;
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      canvas.width = width;
+      canvas.height = height;
 
-      artCanvas.width = width * dpr;
-      artCanvas.height = height * dpr;
-      artCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      artCanvas.width = width;
+      artCanvas.height = height;
 
-      foilCanvas.width = width * dpr;
-      foilCanvas.height = height * dpr;
-      foilCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      foilCanvas.width = width;
+      foilCanvas.height = height;
 
       drawGoldFoil();
     }
@@ -347,7 +339,6 @@
       artCtx.font = `900 ${CONFIG.fontSize}px 'Cinzel Decorative', Georgia, serif`;
       artCtx.textAlign = "center";
       artCtx.textBaseline = "middle";
-
       artCtx.shadowColor = "rgba(255, 209, 102, 0.9)";
       artCtx.shadowBlur = 14;
       artCtx.fillStyle = ch === "✨" ? "#ffffff" : "#ffe9a8";
@@ -442,7 +433,6 @@
       const x = e.clientX;
       const y = e.clientY;
 
-      // Smoothly erase the gold foil directly under the finger
       if (lastScratchPoint) {
         scratchLine(lastScratchPoint.x, lastScratchPoint.y, x, y, CONFIG.scratchRadius);
       }
@@ -452,10 +442,7 @@
       const dy = y - lastPoint.y;
       const dist = Math.hypot(dx, dy);
 
-      if (dist > 4) {
-        spawnSparkles(x, y, 2);
-      }
-
+      if (dist > 4) spawnSparkles(x, y, 2);
       if (dist > 8) movedDuringPointer = true;
       accumDist += dist;
 
@@ -497,8 +484,9 @@
 
     function animate() {
       ctx.clearRect(0, 0, width, height);
-      ctx.drawImage(artCanvas, 0, 0, width, height);
+      // Draw gold foil cover first, then glowing letters/art on top
       ctx.drawImage(foilCanvas, 0, 0, width, height);
+      ctx.drawImage(artCanvas, 0, 0, width, height);
 
       for (let i = particles.length - 1; i >= 0; i--) {
         const p = particles[i];
