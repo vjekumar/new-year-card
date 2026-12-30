@@ -1,584 +1,464 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Happy New Year 2027 ✨</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-    <style>
-        * {
-            box-sizing: border-box;
-            margin: 0;
-            padding: 0;
-            -webkit-tap-highlight-color: transparent;
-            user-select: none;
-            -webkit-user-select: none;
-        }
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Happy New Year 2027 ✨</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Poppins:wght@400;600&display=swap" rel="stylesheet">
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
 
-        html, body {
-            width: 100%;
-            height: 100%;
-            overflow: hidden;
-            background: #070a12;
-            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-            touch-action: none;
-        }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: 'Poppins', sans-serif;
+      touch-action: none;
+      /* Visible gold metallic base with subtle CSS zigzag chevron pattern */
+      background-color: #d4a017;
+      background-image:
+        linear-gradient(135deg, rgba(255,255,255,0.22) 25%, transparent 25%),
+        linear-gradient(225deg, rgba(255,255,255,0.22) 25%, transparent 25%),
+        linear-gradient(45deg, rgba(110,72,0,0.14) 25%, transparent 25%),
+        linear-gradient(315deg, rgba(110,72,0,0.14) 25%, transparent 25%),
+        linear-gradient(135deg, #b8860b 0%, #f3cf6d 30%, #d4a017 55%, #fae18e 78%, #9e7208 100%);
+      background-size: 32px 32px, 32px 32px, 32px 32px, 32px 32px, 100% 100%;
+      background-position: 16px 0, 16px 0, 0 0, 0 0, 0 0;
+    }
 
-        /* Full-viewport container keeping portrait grid crisp */
-        #stage {
-            position: fixed;
-            inset: 0;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            overflow: hidden;
-        }
+    /* Dark starry background revealed where the user scratches */
+    #canvas {
+      display: block;
+      width: 100vw;
+      height: 100vh;
+      cursor: crosshair;
+      touch-action: none;
+    }
 
-        #gridWrapper {
-            position: relative;
-            width: 100vw;
-            height: 100vw;
-            max-width: 100vh;
-            max-height: 100vh;
-            background: #0b0f1a;
-            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.8);
-        }
+    .foil-label {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      z-index: 1;
+      transition: opacity 0.6s ease;
+      text-align: center;
+    }
 
-        #portraitImg {
-            width: 100%;
-            height: 100%;
-            object-fit: cover;
-            display: block;
-            pointer-events: none;
-            filter: brightness(0.92) contrast(1.05);
-        }
+    .foil-label h1 {
+      font-family: 'Cinzel Decorative', Georgia, serif;
+      font-size: clamp(22px, 6vw, 34px);
+      color: rgba(105, 68, 0, 0.45);
+      letter-spacing: 2px;
+    }
 
-        /* Subtle vignette overlay for luxury editorial mood */
-        .vignette {
-            position: absolute;
-            inset: 0;
-            pointer-events: none;
-            background: radial-gradient(circle at 50% 50%, transparent 48%, rgba(5, 8, 16, 0.72) 100%);
-        }
+    .foil-label p {
+      font-size: 13px;
+      font-weight: 600;
+      color: rgba(105, 68, 0, 0.5);
+      margin-top: 6px;
+    }
 
-        /* Layered glossy eye-tracking overlays */
-        .eye-socket {
-            position: absolute;
-            transform: translate(-50%, -50%);
-            border-radius: 50%;
-            pointer-events: none;
-            overflow: hidden;
-            background: radial-gradient(circle, rgba(248, 250, 252, 0.14) 0%, rgba(15, 23, 42, 0.08) 100%);
-        }
+    .hud {
+      position: fixed;
+      top: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 16px;
+      background: rgba(15, 20, 42, 0.85);
+      border: 1px solid rgba(255, 215, 110, 0.5);
+      border-radius: 999px;
+      color: #ffe9a8;
+      font-size: 13px;
+      z-index: 10;
+      white-space: nowrap;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+    }
 
-        .pupil {
-            position: absolute;
-            top: 50%;
-            left: 50%;
-            width: 58%;
-            height: 58%;
-            border-radius: 50%;
-            transform: translate(-50%, -50%);
-            background: radial-gradient(circle at 38% 35%, #5c3a21 0%, #1a120c 58%, #05070c 100%);
-            box-shadow: inset 0 0 2px rgba(0, 0, 0, 0.9), 0 0 3px rgba(0, 0, 0, 0.6);
-            will-change: transform;
-        }
+    .hud button {
+      background: rgba(255, 215, 110, 0.2);
+      border: 1px solid rgba(255, 215, 110, 0.6);
+      color: #ffe9a8;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-family: inherit;
+      cursor: pointer;
+    }
 
-        /* Tiny corneal light reflection for lifelike realism */
-        .pupil::after {
-            content: '';
-            position: absolute;
-            top: 22%;
-            left: 26%;
-            width: 28%;
-            height: 28%;
-            border-radius: 50%;
-            background: rgba(255, 255, 255, 0.88);
-        }
+    .hud button:active {
+      transform: scale(0.95);
+    }
 
-        /* Calibration outline visible only when toggled */
-        body.calibrating .eye-socket {
-            outline: 1.5px dashed rgba(252, 211, 77, 0.85);
-            background: rgba(252, 211, 77, 0.18);
-        }
-
-        canvas {
-            position: fixed;
-            inset: 0;
-            width: 100%;
-            height: 100%;
-            z-index: 5;
-            touch-action: none;
-        }
-
-        .ui-layer {
-            position: fixed;
-            z-index: 10;
-            pointer-events: none;
-            inset: 0;
-            display: flex;
-            flex-direction: column;
-            justify-content: space-between;
-            padding: 18px;
-        }
-
-        .top-row {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            width: 100%;
-            gap: 8px;
-        }
-
-        .bottom-row {
-            display: flex;
-            justify-content: center;
-            width: 100%;
-            padding-bottom: 6px;
-        }
-
-        .glass-pill {
-            pointer-events: auto;
-            display: inline-flex;
-            align-items: center;
-            gap: 8px;
-            padding: 8px 15px;
-            border-radius: 9999px;
-            font-size: 12.5px;
-            font-weight: 500;
-            background: rgba(10, 15, 28, 0.68);
-            backdrop-filter: blur(12px);
-            -webkit-backdrop-filter: blur(12px);
-            border: 1px solid rgba(252, 211, 77, 0.28);
-            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.45);
-            color: #f8e3a3;
-            cursor: pointer;
-            transition: all 0.2s ease;
-        }
-
-        .glass-pill:active {
-            transform: scale(0.96);
-        }
-
-        .status-dot {
-            width: 8px;
-            height: 8px;
-            border-radius: 50%;
-            background: #fcd34d;
-            box-shadow: 0 0 8px rgba(252, 211, 77, 0.9);
-        }
-
-        .status-dot.complete {
-            background: #34d399;
-            box-shadow: 0 0 10px rgba(52, 211, 153, 0.95);
-        }
-
-        @keyframes pulseSlow {
-            0%, 100% { opacity: 0.72; }
-            50% { opacity: 1; }
-        }
-
-        .hint-pulse {
-            animation: pulseSlow 2.6s ease-in-out infinite;
-            pointer-events: none;
-            text-align: center;
-        }
-    </style>
+    .hint {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%);
+      color: #2b1d02;
+      background: rgba(255, 233, 168, 0.92);
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      pointer-events: none;
+      text-align: center;
+      transition: opacity 0.6s ease;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
+      z-index: 10;
+      white-space: nowrap;
+    }
+  </style>
 </head>
 <body>
+  <div class="foil-label" id="foilLabel">
+    <h1>SCRATCH HERE</h1>
+    <p>2027 MAGIC CARD ✨</p>
+  </div>
 
-    <div id="stage">
-        <div id="gridWrapper">
-            <!-- Matches your uploaded portrait.png file in the same folder -->
-            <img id="portraitImg" src="portrait.png" alt="Portrait Grid">
-            <div class="vignette"></div>
-            <div id="eyesLayer"></div>
-        </div>
-    </div>
+  <div class="hud">
+    <span id="status">Scratch gold foil (0%)</span>
+    <button id="soundBtn" type="button">🔊 On</button>
+    <button id="resetBtn" type="button">Reset</button>
+  </div>
 
-    <canvas id="fxCanvas"></canvas>
+  <div class="hint" id="hint">✨ Tap for one letter • Drag to scratch</div>
+  <canvas id="canvas"></canvas>
 
-    <div class="ui-layer">
-        <div class="top-row">
-            <div class="glass-pill" style="cursor: default;">
-                <span id="statusDot" class="status-dot"></span>
-                <span id="progressText">0% Revealed</span>
-            </div>
+  <script>
+    const CONFIG = {
+      message: "HAPPY NEW YEAR 2027! ✨",
+      stepDistance: 32,
+      fontSize: 34,
+      scratchRadius: 36,
+      sparkleCount: 10,
+      vibrateMs: 14
+    };
 
-            <div style="display: flex; gap: 8px;">
-                <button id="calibBtn" class="glass-pill" type="button">Align Eyes</button>
-                <button id="resetBtn" class="glass-pill" type="button">Replay</button>
-            </div>
-        </div>
+    const canvas = document.getElementById("canvas");
+    const ctx = canvas.getContext("2d");
+    const statusEl = document.getElementById("status");
+    const hintEl = document.getElementById("hint");
+    const foilLabel = document.getElementById("foilLabel");
+    const resetBtn = document.getElementById("resetBtn");
+    const soundBtn = document.getElementById("soundBtn");
 
-        <div class="bottom-row">
-            <div id="hintBadge" class="glass-pill hint-pulse">
-                Move your finger — watch every pair of eyes follow you!
-            </div>
-        </div>
-    </div>
+    let width = window.innerWidth;
+    let height = window.innerHeight;
 
-    <script>
-        /**
-         * ============================================================
-         * CONFIGURATION - Adjust these percentages if your 3x3 image
-         * places the eyes slightly higher/lower or wider/narrower.
-         * ============================================================
-         */
-        const CONFIG = {
-            message: "HAPPY NEW YEAR 2027! ✨",
-            letterSpacing: 34,
-            vibrateMs: 12,
-            sparkleColors: ["#FDE68A", "#FCD34D", "#FFFFFF", "#BAE6FD", "#F9A8D4"],
-            // 3x3 grid center percentages (0–100) for each column & row
-            colCenters: [16.66, 50.0, 83.33],
-            rowEyeY: [15.5, 48.8, 82.1],   // vertical % of eyes in each row
-            eyeHalfGap: 3.1,               // horizontal % from face center to each eye
-            eyeSizePct: 2.3,               // socket diameter as % of grid width
-            maxShiftPx: 3.5                // subtle, realistic pixel movement limit
-        };
+    // Offscreen layer stores the dark starry scratched trail + glowing letters
+    const trailCanvas = document.createElement("canvas");
+    const trailCtx = trailCanvas.getContext("2d");
 
-        const wrapper = document.getElementById('gridWrapper');
-        const eyesLayer = document.getElementById('eyesLayer');
-        const canvas = document.getElementById('fxCanvas');
-        const ctx = canvas.getContext('2d');
+    const chars = Array.from(CONFIG.message);
+    let charIndex = 0;
+    let isDrawing = false;
+    let lastPoint = null;
+    let lastScratchPoint = null;
+    let accumDist = 0;
+    let movedDuringPointer = false;
+    let particles = [];
+    let soundEnabled = true;
 
-        const progressText = document.getElementById('progressText');
-        const hintBadge = document.getElementById('hintBadge');
-        const statusDot = document.getElementById('statusDot');
-        const resetBtn = document.getElementById('resetBtn');
-        const calibBtn = document.getElementById('calibBtn');
+    let audioCtx = null;
+    const pentatonicNotes = [523.25, 587.33, 659.25, 783.99, 880.00, 1046.50, 1174.66, 1318.51];
+    let noteIndex = 0;
 
-        const chars = Array.from(CONFIG.message);
-        const nonSpaceTotal = chars.filter(c => c.trim().length > 0).length;
+    function initAudio() {
+      if (!audioCtx) {
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        if (AudioContext) audioCtx = new AudioContext();
+      }
+      if (audioCtx && audioCtx.state === "suspended") {
+        audioCtx.resume();
+      }
+    }
 
-        let width = window.innerWidth;
-        let height = window.innerHeight;
-        let dpr = Math.min(window.devicePixelRatio || 1, 2);
+    function playSparkleChime(isCelebration = false) {
+      if (!soundEnabled || !audioCtx) return;
+      const now = audioCtx.currentTime;
+      const freq = isCelebration
+        ? pentatonicNotes[Math.floor(Math.random() * pentatonicNotes.length)] * 1.25
+        : pentatonicNotes[noteIndex % pentatonicNotes.length];
+      noteIndex++;
 
-        let eyeElements = [];
-        let revealedLetters = [];
-        let sparkles = [];
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = isCelebration ? "triangle" : "sine";
+      osc.frequency.setValueAtTime(freq, now);
+      osc.frequency.exponentialRampToValueAtTime(freq * 1.04, now + 0.22);
 
-        let pointer = { x: width / 2, y: height / 2 };
-        let lastStampPos = null;
-        let isDrawing = false;
-        let charIndex = 0;
-        let messageComplete = false;
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.exponentialRampToValueAtTime(0.11, now + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.45);
 
-        // Web Audio API (synchronous first-touch unlock & chime)
-        let audioCtx = null;
-        let audioUnlocked = false;
-        const pentatonicNotes = [523.25, 587.33, 659.25, 783.99, 880.00, 1046.50, 1174.66, 1318.51];
-        let noteIndex = 0;
-        let lastMoveSoundTime = 0;
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + 0.48);
+    }
 
-        function getAudioContext() {
-            if (!audioCtx) {
-                const AC = window.AudioContext || window.webkitAudioContext;
-                if (!AC) return null;
-                audioCtx = new AC();
-            }
-            return audioCtx;
-        }
+    function gentleVibrate(duration = CONFIG.vibrateMs) {
+      if (navigator.vibrate) navigator.vibrate(duration);
+    }
 
-        function playChime(isGrand = false) {
-            try {
-                const ac = getAudioContext();
-                if (!ac) return;
-                if (ac.state === 'suspended') ac.resume();
+    function resize() {
+      width = window.innerWidth;
+      height = window.innerHeight;
+      canvas.width = width;
+      canvas.height = height;
+      trailCanvas.width = width;
+      trailCanvas.height = height;
+    }
 
-                if (!audioUnlocked) {
-                    const buf = ac.createBuffer(1, 1, 22050);
-                    const src = ac.createBufferSource();
-                    src.buffer = buf;
-                    src.connect(ac.destination);
-                    if (src.start) src.start(0);
-                    audioUnlocked = true;
-                }
+    function updateStatus() {
+      const done = Math.min(charIndex, chars.length);
+      const pct = Math.round((done / chars.length) * 100);
+      statusEl.textContent = done >= chars.length
+        ? "🎉 Keep scratching for magic art!"
+        : `Revealed: ${pct}% (${done}/${chars.length})`;
+    }
 
-                const now = ac.currentTime;
-                const baseFreq = isGrand ? 1046.50 : pentatonicNotes[noteIndex % pentatonicNotes.length];
-                noteIndex++;
+    function paintScratchSpot(x, y, radius = CONFIG.scratchRadius) {
+      const grad = trailCtx.createRadialGradient(x, y, radius * 0.4, x, y, radius);
+      grad.addColorStop(0, "#0b0f26");
+      grad.addColorStop(0.75, "#111736");
+      grad.addColorStop(1, "rgba(17, 23, 54, 0)");
+      trailCtx.fillStyle = grad;
+      trailCtx.beginPath();
+      trailCtx.arc(x, y, radius, 0, Math.PI * 2);
+      trailCtx.fill();
+    }
 
-                const osc = ac.createOscillator();
-                const gain = ac.createGain();
-                osc.type = isGrand ? 'triangle' : 'sine';
-                osc.frequency.setValueAtTime(baseFreq, now);
-                osc.frequency.exponentialRampToValueAtTime(baseFreq * 1.03, now + 0.18);
+    function paintScratchLine(x1, y1, x2, y2, radius = CONFIG.scratchRadius) {
+      const dist = Math.hypot(x2 - x1, y2 - y1);
+      const steps = Math.max(1, Math.ceil(dist / 6));
+      for (let i = 0; i <= steps; i++) {
+        const t = i / steps;
+        paintScratchSpot(x1 + (x2 - x1) * t, y1 + (y2 - y1) * t, radius);
+      }
+    }
 
-                gain.gain.setValueAtTime(0.001, now);
-                gain.gain.exponentialRampToValueAtTime(isGrand ? 0.14 : 0.08, now + 0.02);
-                gain.gain.exponentialRampToValueAtTime(0.0001, now + (isGrand ? 0.55 : 0.35));
-
-                osc.connect(gain);
-                gain.connect(ac.destination);
-                osc.start(now);
-                osc.stop(now + (isGrand ? 0.6 : 0.38));
-            } catch (err) {}
-        }
-
-        function gentleVibrate(ms = CONFIG.vibrateMs) {
-            if (navigator.vibrate) {
-                try { navigator.vibrate(ms); } catch (err) {}
-            }
-        }
-
-        function buildEyes() {
-            eyesLayer.innerHTML = '';
-            eyeElements = [];
-
-            for (let r = 0; r < 3; r++) {
-                for (let c = 0; c < 3; c++) {
-                    const cx = CONFIG.colCenters[c];
-                    const cy = CONFIG.rowEyeY[r];
-
-                    [-CONFIG.eyeHalfGap, CONFIG.eyeHalfGap].forEach(dx => {
-                        const socket = document.createElement('div');
-                        socket.className = 'eye-socket';
-                        socket.style.left = `${cx + dx}%`;
-                        socket.style.top = `${cy}%`;
-                        socket.style.width = `${CONFIG.eyeSizePct}%`;
-                        socket.style.height = `${CONFIG.eyeSizePct}%`;
-
-                        const pupil = document.createElement('div');
-                        pupil.className = 'pupil';
-                        socket.appendChild(pupil);
-                        eyesLayer.appendChild(socket);
-
-                        eyeElements.push({ socket, pupil });
-                    });
-                }
-            }
-        }
-
-        function updateEyes() {
-            eyeElements.forEach(({ socket, pupil }) => {
-                const rect = socket.getBoundingClientRect();
-                const ex = rect.left + rect.width / 2;
-                const ey = rect.top + rect.height / 2;
-
-                const dx = pointer.x - ex;
-                const dy = pointer.y - ey;
-                const angle = Math.atan2(dy, dx);
-                const dist = Math.hypot(dx, dy);
-
-                const shift = Math.min(CONFIG.maxShiftPx, dist * 0.035);
-                const tx = Math.cos(angle) * shift;
-                const ty = Math.sin(angle) * shift;
-
-                pupil.style.transform = `translate(calc(-50% + ${tx.toFixed(2)}px), calc(-50% + ${ty.toFixed(2)}px))`;
-            });
-        }
-
-        function resize() {
-            width = window.innerWidth;
-            height = window.innerHeight;
-            dpr = Math.min(window.devicePixelRatio || 1, 2);
-
-            canvas.width = width * dpr;
-            canvas.height = height * dpr;
-            canvas.style.width = `${width}px`;
-            canvas.style.height = `${height}px`;
-            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-
-            updateEyes();
-        }
-
-        function spawnBurst(x, y, count = 8, isGrand = false) {
-            for (let i = 0; i < count; i++) {
-                const angle = Math.random() * Math.PI * 2;
-                const speed = (isGrand ? 2.2 : 0.9) + Math.random() * (isGrand ? 4.8 : 2.6);
-                sparkles.push({
-                    x,
-                    y,
-                    vx: Math.cos(angle) * speed,
-                    vy: Math.sin(angle) * speed - (isGrand ? 1 : 0.2),
-                    size: 1.8 + Math.random() * (isGrand ? 3.5 : 2.2),
-                    color: CONFIG.sparkleColors[Math.floor(Math.random() * CONFIG.sparkleColors.length)],
-                    alpha: 1,
-                    decay: 0.018 + Math.random() * 0.022
-                });
-            }
-        }
-
-        function updateUI() {
-            if (messageComplete) {
-                progressText.textContent = "Happy New Year 2027! ✨";
-                statusDot.className = "status-dot complete";
-                hintBadge.textContent = "Keep moving your finger — every pair of eyes still follows you! 👀";
-                return;
-            }
-            const revealed = chars.slice(0, charIndex).filter(c => c.trim().length > 0).length;
-            const pct = Math.min(100, Math.round((revealed / nonSpaceTotal) * 100));
-            progressText.textContent = `${pct}% Revealed`;
-            statusDot.className = "status-dot";
-        }
-
-        function stampNextLetter(x, y, angle = 0) {
-            if (charIndex >= chars.length) return;
-            const ch = chars[charIndex];
-            charIndex++;
-
-            if (ch.trim().length > 0) {
-                let readableAngle = angle;
-                if (readableAngle > Math.PI / 2 || readableAngle < -Math.PI / 2) {
-                    readableAngle += Math.PI;
-                }
-                revealedLetters.push({ ch, x, y, angle: readableAngle, scale: 0.2 });
-            }
-
-            if (charIndex >= chars.length) {
-                messageComplete = true;
-                spawnBurst(x, y, 32, true);
-                playChime(true);
-                gentleVibrate(60);
-            } else {
-                spawnBurst(x, y, 6, false);
-                playChime(false);
-                gentleVibrate(CONFIG.vibrateMs);
-            }
-            updateUI();
-        }
-
-        function initGame() {
-            revealedLetters = [];
-            sparkles = [];
-            charIndex = 0;
-            noteIndex = 0;
-            messageComplete = false;
-            isDrawing = false;
-            lastStampPos = null;
-            updateUI();
-        }
-
-        function animate() {
-            ctx.clearRect(0, 0, width, height);
-
-            const fontSize = Math.min(36, Math.max(26, width / 12.5));
-            for (let i = 0; i < revealedLetters.length; i++) {
-                const l = revealedLetters[i];
-                l.scale += (1 - l.scale) * 0.18;
-
-                ctx.save();
-                ctx.translate(l.x, l.y);
-                ctx.rotate(l.angle);
-                ctx.scale(l.scale, l.scale);
-
-                const isEmoji = /[\u2700-\u27BF]|[\uE000-\uF8FF]|\u200D|[\uD83C-\uDBFF\uDC00-\uDFFF]/.test(l.ch);
-                ctx.font = isEmoji ? `${fontSize * 0.9}px sans-serif` : `900 ${fontSize}px "Cinzel", Georgia, serif`;
-                ctx.textAlign = 'center';
-                ctx.textBaseline = 'middle';
-
-                ctx.shadowColor = 'rgba(0, 0, 0, 0.9)';
-                ctx.shadowBlur = 12;
-                ctx.fillStyle = '#FCD34D';
-                ctx.fillText(l.ch, 0, 0);
-
-                ctx.shadowColor = '#FFD700';
-                ctx.shadowBlur = 8;
-                ctx.fillStyle = '#FFFFFF';
-                ctx.fillText(l.ch, 0, 0);
-                ctx.restore();
-            }
-
-            for (let i = sparkles.length - 1; i >= 0; i--) {
-                const p = sparkles[i];
-                p.x += p.vx;
-                p.y += p.vy;
-                p.vy += 0.05;
-                p.alpha -= p.decay;
-
-                if (p.alpha <= 0) {
-                    sparkles.splice(i, 1);
-                    continue;
-                }
-
-                ctx.save();
-                ctx.globalAlpha = p.alpha;
-                ctx.fillStyle = p.color;
-                ctx.shadowColor = p.color;
-                ctx.shadowBlur = 8;
-                ctx.beginPath();
-                ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
-                ctx.fill();
-                ctx.restore();
-            }
-
-            requestAnimationFrame(animate);
-        }
-
-        function getPointerPos(e) {
-            return { x: e.clientX, y: e.clientY };
-        }
-
-        canvas.addEventListener('pointerdown', (e) => {
-            const pos = getPointerPos(e);
-            pointer.x = pos.x;
-            pointer.y = pos.y;
-            updateEyes();
-            isDrawing = true;
-            lastStampPos = { ...pos };
-            playChime(false);
-            spawnBurst(pos.x, pos.y, 4, false);
-            gentleVibrate(10);
+    function spawnSparkles(x, y, count = CONFIG.sparkleCount) {
+      const colors = ["#ffe9a8", "#ffd166", "#ffffff", "#ff8fab", "#9bf6ff"];
+      for (let i = 0; i < count; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const speed = 1 + Math.random() * 3.8;
+        particles.push({
+          x,
+          y,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed - 0.5,
+          life: 1,
+          decay: 0.02 + Math.random() * 0.03,
+          size: 1.5 + Math.random() * 3.5,
+          color: colors[Math.floor(Math.random() * colors.length)]
         });
+      }
+    }
 
-        canvas.addEventListener('pointermove', (e) => {
-            const pos = getPointerPos(e);
-            pointer.x = pos.x;
-            pointer.y = pos.y;
-            updateEyes();
+    function stampLetter(x, y, angle) {
+      const ch = chars[charIndex];
+      charIndex++;
+      updateStatus();
+      hintEl.style.opacity = "0";
+      foilLabel.style.opacity = "0";
 
-            if (!isDrawing) return;
+      paintScratchSpot(x, y, CONFIG.scratchRadius + 8);
 
-            const now = Date.now();
-            if (!messageComplete && now - lastMoveSoundTime > 130) {
-                playChime(false);
-                lastMoveSoundTime = now;
-            }
+      trailCtx.save();
+      trailCtx.translate(x, y);
+      trailCtx.rotate(angle);
+      trailCtx.font = `900 ${CONFIG.fontSize}px 'Cinzel Decorative', Georgia, serif`;
+      trailCtx.textAlign = "center";
+      trailCtx.textBaseline = "middle";
+      trailCtx.shadowColor = "rgba(255, 209, 102, 0.9)";
+      trailCtx.shadowBlur = 14;
+      trailCtx.fillStyle = ch === "✨" ? "#ffffff" : "#ffe9a8";
+      trailCtx.fillText(ch, 0, 0);
+      trailCtx.restore();
 
-            if (!messageComplete && lastStampPos) {
-                const dist = Math.hypot(pos.x - lastStampPos.x, pos.y - lastStampPos.y);
-                if (dist >= CONFIG.letterSpacing) {
-                    const angle = Math.atan2(pos.y - lastStampPos.y, pos.x - lastStampPos.x);
-                    stampNextLetter(pos.x, pos.y, angle);
-                    lastStampPos = { ...pos };
-                }
-            }
-        });
+      spawnSparkles(x, y, 12);
+      playSparkleChime(false);
+      gentleVibrate(CONFIG.vibrateMs);
 
-        function handleEnd() {
-            isDrawing = false;
-            lastStampPos = null;
+      if (charIndex === chars.length) {
+        spawnSparkles(x, y, 36);
+        playSparkleChime(true);
+        gentleVibrate(60);
+      }
+    }
+
+    function stampAbstractArt(x, y) {
+      const hues = [42, 48, 330, 195, 280];
+      const hue = hues[Math.floor(Math.random() * hues.length)];
+      const type = Math.floor(Math.random() * 3);
+
+      paintScratchSpot(x, y, CONFIG.scratchRadius + 6);
+
+      trailCtx.save();
+      trailCtx.translate(x, y);
+      trailCtx.rotate(Math.random() * Math.PI * 2);
+      trailCtx.shadowColor = `hsla(${hue}, 100%, 70%, 0.9)`;
+      trailCtx.shadowBlur = 14;
+
+      if (type === 0) {
+        const spikes = 5;
+        const outer = 10 + Math.random() * 14;
+        const inner = outer * 0.45;
+        trailCtx.beginPath();
+        for (let i = 0; i < spikes * 2; i++) {
+          const r = i % 2 === 0 ? outer : inner;
+          const a = (i * Math.PI) / spikes;
+          if (i === 0) trailCtx.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+          else trailCtx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
         }
+        trailCtx.closePath();
+        trailCtx.fillStyle = `hsla(${hue}, 100%, 78%, 0.85)`;
+        trailCtx.fill();
+      } else if (type === 1) {
+        trailCtx.strokeStyle = `hsla(${hue}, 100%, 75%, 0.75)`;
+        trailCtx.lineWidth = 2;
+        trailCtx.beginPath();
+        trailCtx.arc(0, 0, 8 + Math.random() * 18, 0, Math.PI * 2);
+        trailCtx.stroke();
+      } else {
+        trailCtx.strokeStyle = `hsla(${hue}, 100%, 82%, 0.85)`;
+        trailCtx.lineWidth = 1.8;
+        const rays = 8;
+        const len = 12 + Math.random() * 16;
+        for (let i = 0; i < rays; i++) {
+          const a = (i * Math.PI * 2) / rays;
+          trailCtx.beginPath();
+          trailCtx.moveTo(0, 0);
+          trailCtx.lineTo(Math.cos(a) * len, Math.sin(a) * len);
+          trailCtx.stroke();
+        }
+      }
+      trailCtx.restore();
 
-        canvas.addEventListener('pointerup', handleEnd);
-        canvas.addEventListener('pointercancel', handleEnd);
+      spawnSparkles(x, y, 8);
+      playSparkleChime(true);
+      gentleVibrate(10);
+    }
 
-        canvas.addEventListener('touchstart', () => {
-            getAudioContext();
-            if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
-        }, { passive: true });
+    function handleStamp(x, y, angle = 0) {
+      if (charIndex < chars.length) stampLetter(x, y, angle);
+      else stampAbstractArt(x, y);
+    }
 
-        resetBtn.addEventListener('click', () => {
-            playChime(false);
-            initGame();
-        });
+    canvas.addEventListener("pointerdown", (e) => {
+      initAudio();
+      isDrawing = true;
+      movedDuringPointer = false;
+      accumDist = 0;
+      lastPoint = { x: e.clientX, y: e.clientY };
+      lastScratchPoint = { x: e.clientX, y: e.clientY };
+      paintScratchSpot(e.clientX, e.clientY, CONFIG.scratchRadius);
+      spawnSparkles(e.clientX, e.clientY, 6);
+    });
 
-        calibBtn.addEventListener('click', () => {
-            document.body.classList.toggle('calibrating');
-            calibBtn.textContent = document.body.classList.contains('calibrating') ? 'Hide Guides' : 'Align Eyes';
-        });
+    canvas.addEventListener("pointermove", (e) => {
+      if (!isDrawing || !lastPoint) return;
+      const x = e.clientX;
+      const y = e.clientY;
 
-        window.addEventListener('resize', resize);
+      if (lastScratchPoint) {
+        paintScratchLine(lastScratchPoint.x, lastScratchPoint.y, x, y, CONFIG.scratchRadius);
+      }
+      lastScratchPoint = { x, y };
 
-        buildEyes();
-        resize();
-        initGame();
-        animate();
-    </script>
+      const dx = x - lastPoint.x;
+      const dy = y - lastPoint.y;
+      const dist = Math.hypot(dx, dy);
+
+      if (dist > 4) spawnSparkles(x, y, 2);
+      if (dist > 8) movedDuringPointer = true;
+      accumDist += dist;
+
+      if (accumDist >= CONFIG.stepDistance) {
+        const angle = Math.atan2(dy, dx);
+        handleStamp(x, y, angle);
+        accumDist = 0;
+        lastPoint = { x, y };
+      }
+    });
+
+    function endPointer() {
+      if (!isDrawing) return;
+      if (!movedDuringPointer && lastPoint) {
+        handleStamp(lastPoint.x, lastPoint.y, 0);
+      }
+      isDrawing = false;
+      lastPoint = null;
+      lastScratchPoint = null;
+    }
+
+    canvas.addEventListener("pointerup", endPointer);
+    canvas.addEventListener("pointercancel", endPointer);
+
+    soundBtn.addEventListener("click", () => {
+      soundEnabled = !soundEnabled;
+      soundBtn.textContent = soundEnabled ? "🔊 On" : "🔇 Off";
+    });
+
+    resetBtn.addEventListener("click", () => {
+      charIndex = 0;
+      noteIndex = 0;
+      particles = [];
+      trailCtx.clearRect(0, 0, width, height);
+      hintEl.style.opacity = "1";
+      foilLabel.style.opacity = "1";
+      updateStatus();
+    });
+
+    function animate() {
+      ctx.clearRect(0, 0, width, height);
+      ctx.drawImage(trailCanvas, 0, 0);
+
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.04;
+        p.life -= p.decay;
+        if (p.life <= 0) {
+          particles.splice(i, 1);
+          continue;
+        }
+        ctx.save();
+        ctx.globalAlpha = p.life;
+        ctx.fillStyle = p.color;
+        ctx.shadowColor = p.color;
+        ctx.shadowBlur = 8;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      requestAnimationFrame(animate);
+    }
+
+    resize();
+    updateStatus();
+    window.addEventListener("resize", resize);
+    animate();
+  </script>
 </body>
 </html>
