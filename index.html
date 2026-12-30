@@ -6,7 +6,7 @@
     <title>Happy New Year 2027 ✨</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
     <style>
         * {
             box-sizing: border-box;
@@ -21,7 +21,7 @@
             width: 100%;
             height: 100%;
             overflow: hidden;
-            background: radial-gradient(circle at 50% 45%, #1d1838 0%, #0d0e22 60%, #060710 100%);
+            background: radial-gradient(circle at 50% 45%, #161b33 0%, #090c18 65%, #04060c 100%);
             font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
             touch-action: none;
             color: #f8fafc;
@@ -44,7 +44,7 @@
             display: flex;
             flex-direction: column;
             justify-content: space-between;
-            padding: 16px;
+            padding: 20px;
         }
 
         .top-row {
@@ -59,7 +59,7 @@
             display: flex;
             justify-content: center;
             width: 100%;
-            padding-bottom: 4px;
+            padding-bottom: 8px;
         }
 
         .glass-pill {
@@ -67,15 +67,15 @@
             display: inline-flex;
             align-items: center;
             gap: 8px;
-            padding: 8px 15px;
+            padding: 8px 16px;
             border-radius: 9999px;
-            font-size: 12.5px;
+            font-size: 13px;
             font-weight: 500;
-            background: rgba(18, 20, 42, 0.68);
+            background: rgba(15, 23, 42, 0.65);
             backdrop-filter: blur(12px);
             -webkit-backdrop-filter: blur(12px);
-            border: 1px solid rgba(255, 255, 255, 0.22);
-            box-shadow: 0 8px 28px rgba(0, 0, 0, 0.42);
+            border: 1px solid rgba(252, 211, 77, 0.28);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
             color: #f8fafc;
             cursor: pointer;
             transition: all 0.2s ease;
@@ -89,19 +89,14 @@
             width: 8px;
             height: 8px;
             border-radius: 50%;
-            background: #38bdf8;
-            box-shadow: 0 0 8px rgba(56, 189, 248, 0.9);
-            transition: all 0.3s ease;
-        }
-
-        .status-dot.spinning {
-            background: #f472b6;
-            box-shadow: 0 0 10px rgba(244, 114, 182, 0.95);
+            background: #fcd34d;
+            box-shadow: 0 0 8px rgba(252, 211, 77, 0.9);
+            transition: background 0.3s ease, box-shadow 0.3s ease;
         }
 
         .status-dot.complete {
-            background: #fcd34d;
-            box-shadow: 0 0 12px rgba(252, 211, 77, 1);
+            background: #34d399;
+            box-shadow: 0 0 10px rgba(52, 211, 153, 0.95);
         }
 
         @keyframes pulseSlow {
@@ -115,135 +110,87 @@
             text-align: center;
         }
 
-        /* Full-rectangle abacus stage */
+        /* Centered Scratch Card Stage */
         #stage {
             position: fixed;
             inset: 0;
             display: flex;
             align-items: center;
             justify-content: center;
-            padding: 64px 12px 60px 12px;
+            padding: 24px;
             z-index: 5;
         }
 
-        .abacus-frame {
+        .card-container {
             position: relative;
             width: 100%;
-            max-width: 520px;
-            height: 100%;
-            max-height: 700px;
-            padding: 18px 18px;
-            border-radius: 26px;
-            background: linear-gradient(155deg, rgba(40, 28, 56, 0.62), rgba(14, 16, 34, 0.82));
-            border: 4px solid #d4a34c;
+            max-width: 420px;
+            aspect-ratio: 4 / 3;
+            border-radius: 24px;
+            overflow: hidden;
             box-shadow:
-                0 26px 65px rgba(0, 0, 0, 0.72),
-                inset 0 0 32px rgba(255, 215, 130, 0.14),
-                0 0 0 2px rgba(255, 232, 163, 0.25);
+                0 24px 60px rgba(0, 0, 0, 0.75),
+                0 0 0 2px rgba(252, 211, 77, 0.35),
+                0 0 40px rgba(251, 191, 36, 0.12);
+            background: radial-gradient(circle at 50% 45%, #2a1f45 0%, #14162e 70%, #0b0d1f 100%);
+        }
+
+        /* Hidden Wish Underneath the Foil */
+        .wish-layer {
+            position: absolute;
+            inset: 0;
             display: flex;
             flex-direction: column;
-            justify-content: space-between;
-            perspective: 1200px;
-        }
-
-        /* Side brass posts */
-        .abacus-frame::before,
-        .abacus-frame::after {
-            content: '';
-            position: absolute;
-            top: 10px;
-            bottom: 10px;
-            width: 7px;
-            border-radius: 4px;
-            background: linear-gradient(90deg, #7d5319, #f7dc94, #7d5319);
-            box-shadow: 0 0 10px rgba(0, 0, 0, 0.5);
-        }
-        .abacus-frame::before { left: 6px; }
-        .abacus-frame::after { right: 6px; }
-
-        .abacus-row {
-            position: relative;
-            display: flex;
             align-items: center;
             justify-content: center;
-            gap: var(--gap, 6px);
-            padding: 0 6px;
-        }
-
-        /* Horizontal brass rod */
-        .rod {
-            position: absolute;
-            left: -14px;
-            right: -14px;
-            height: 7px;
-            top: 50%;
-            transform: translateY(-50%);
-            background: linear-gradient(180deg, #fff1c2 0%, #d4a34c 42%, #7d5319 85%, #4a2e0a 100%);
-            border-radius: 99px;
-            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.55);
+            text-align: center;
+            padding: 24px;
             z-index: 1;
         }
 
-        .bead-slot {
-            position: relative;
-            width: var(--size, 40px);
-            height: var(--size, 40px);
-            perspective: 420px;
-            z-index: 2;
+        .wish-title {
+            font-family: 'Cinzel', Georgia, serif;
+            font-size: clamp(28px, 8vw, 42px);
+            font-weight: 900;
+            line-height: 1.2;
+            background: linear-gradient(135deg, #fff6cc 0%, #fcd34d 45%, #f59e0b 80%, #fde68a 100%);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            text-shadow: 0 0 24px rgba(251, 191, 36, 0.35);
+            letter-spacing: 0.04em;
         }
 
-        .cube {
-            position: relative;
-            width: 100%;
-            height: 100%;
-            transform-style: preserve-3d;
-            will-change: transform;
+        .wish-sub {
+            margin-top: 10px;
+            font-size: clamp(12px, 3.2vw, 14px);
+            letter-spacing: 0.16em;
+            text-transform: uppercase;
+            color: #e2e8f0;
+            opacity: 0.9;
         }
 
-        .face {
+        .wish-emoji {
+            margin-top: 14px;
+            font-size: 28px;
+            filter: drop-shadow(0 0 10px rgba(252, 211, 77, 0.8));
+        }
+
+        /* Scratch Foil Canvas */
+        #scratchCanvas {
             position: absolute;
             inset: 0;
-            border-radius: 9px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-weight: 900;
-            backface-visibility: hidden;
-            -webkit-backface-visibility: hidden;
-            border: 1.2px solid rgba(255, 255, 255, 0.36);
-            box-shadow:
-                inset 0 2px 4px rgba(255, 255, 255, 0.32),
-                inset 0 -3px 6px rgba(0, 0, 0, 0.28);
-            text-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
-            color: #ffffff;
+            width: 100%;
+            height: 100%;
+            z-index: 2;
+            touch-action: none;
+            cursor: crosshair;
+            transition: opacity 0.6s ease;
         }
 
-        .face.letter-face {
-            font-family: 'Cinzel', Georgia, serif;
-            font-size: calc(var(--size, 40px) * 0.56);
-        }
-
-        .face.pattern-face {
-            font-size: calc(var(--size, 40px) * 0.48);
-        }
-
-        /* 4 faces wrapped around horizontal X axis */
-        .face.front  { transform: rotateX(0deg)   translateZ(var(--half, 20px)); }
-        .face.top    { transform: rotateX(90deg)  translateZ(var(--half, 20px)); }
-        .face.back   { transform: rotateX(180deg) translateZ(var(--half, 20px)); }
-        .face.bottom { transform: rotateX(270deg) translateZ(var(--half, 20px)); }
-
-        /* Celebratory glow when settled: gold message stands out against the mosaic */
-        .abacus-frame.revealed .face.letter-face {
-            box-shadow:
-                0 0 16px rgba(253, 224, 71, 0.72),
-                inset 0 2px 6px rgba(255, 255, 255, 0.75);
-            border: 2px solid #fef08a;
-            color: #ffffff;
-        }
-
-        .abacus-frame.revealed .face.pattern-face.final-face {
-            filter: brightness(0.95) saturate(1.18);
+        #scratchCanvas.cleared {
+            opacity: 0;
+            pointer-events: none;
         }
     </style>
 </head>
@@ -252,75 +199,64 @@
     <canvas id="fxCanvas"></canvas>
 
     <div id="stage">
-        <div id="abacusFrame" class="abacus-frame"></div>
+        <div class="card-container" id="cardBox">
+            <div class="wish-layer">
+                <div class="wish-title">HAPPY<br>NEW YEAR<br>2027!</div>
+                <div class="wish-sub">Wishing you joy &amp; bright beginnings</div>
+                <div class="wish-emoji">✨🎉✨</div>
+            </div>
+            <canvas id="scratchCanvas"></canvas>
+        </div>
     </div>
 
     <div class="ui-layer">
         <div class="top-row">
             <div class="glass-pill" style="cursor: default;">
                 <span id="statusDot" class="status-dot"></span>
-                <span id="progressText">Ready to Spin</span>
+                <span id="progressText">0% Scratched</span>
             </div>
 
-            <button id="resetBtn" class="glass-pill" type="button" aria-label="Spin Again">
+            <button id="resetBtn" class="glass-pill" type="button" aria-label="Reset Card">
                 <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                     <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
                     <path d="M3 3v5h5"/>
                 </svg>
-                <span>Spin Again</span>
+                <span>Replay</span>
             </button>
         </div>
 
         <div class="bottom-row">
             <div id="hintBadge" class="glass-pill hint-pulse">
-                Swipe anywhere to spin all 72 colorful beads! ✨
+                Rub the golden foil to reveal your wish! ✨
             </div>
         </div>
     </div>
 
     <script>
-        const NUM_ROWS = 9;
-        const NUM_COLS = 8;
-
-        // Center 3 rows hold the glowing message; all surrounding cells form a symmetrical mandala pattern
-        const MESSAGE_GRID = {
-            3: [" ", "H", "A", "P", "P", "Y", " ", " "],
-            4: ["N", "E", "W", " ", "Y", "E", "A", "R"],
-            5: [" ", "2", "0", "2", "7", "!", "✨", " "]
-        };
-
-        // Symmetrical color rings (distance from center creates a gorgeous mosaic border)
-        const RING_PALETTES = [
-            "linear-gradient(135deg, #f59e0b, #b45309)", // Message Gold
-            "linear-gradient(135deg, #ff6b6b, #d63031)", // Coral Red
-            "linear-gradient(135deg, #ff9ff3, #e84393)", // Rose Pink
-            "linear-gradient(135deg, #a29bfe, #6c5ce7)", // Royal Violet
-            "linear-gradient(135deg, #48dbfb, #0984e3)", // Sky Sapphire
-            "linear-gradient(135deg, #1dd1a1, #00b894)", // Emerald Mint
-            "linear-gradient(135deg, #feca57, #e67e22)"  // Marigold Amber
-        ];
-
-        const RANDOM_SYMBOLS = ["★", "✿", "✦", "◆", "❀", "♥", "☾", "❋", "❖", "✺"];
-
-        const frame = document.getElementById('abacusFrame');
-        const statusDot = document.getElementById('statusDot');
-        const progressText = document.getElementById('progressText');
-        const hintBadge = document.getElementById('hintBadge');
-        const resetBtn = document.getElementById('resetBtn');
+        const cardBox = document.getElementById('cardBox');
+        const scratchCanvas = document.getElementById('scratchCanvas');
+        const sCtx = scratchCanvas.getContext('2d', { willReadFrequently: true });
 
         const fxCanvas = document.getElementById('fxCanvas');
-        const ctx = fxCanvas.getContext('2d');
+        const fxCtx = fxCanvas.getContext('2d');
 
-        let width = window.innerWidth;
-        let height = window.innerHeight;
+        const progressText = document.getElementById('progressText');
+        const hintBadge = document.getElementById('hintBadge');
+        const statusDot = document.getElementById('statusDot');
+        const resetBtn = document.getElementById('resetBtn');
+
+        let cardW = 0, cardH = 0;
+        let fxW = window.innerWidth, fxH = window.innerHeight;
         let dpr = Math.min(window.devicePixelRatio || 1, 2);
 
-        let beads = [];
+        let isScratching = false;
+        let isComplete = false;
+        let lastPos = null;
         let particles = [];
-        let isSpinning = false;
-        let swipeStart = null;
+        let lastCheckTime = 0;
+        let lastSoundTime = 0;
 
-        // Web Audio API (synchronous first-touch unlock)
+        // Web Audio API (unlocks synchronously on first touch so sound starts instantly)
         let audioCtx = null;
         let audioUnlocked = false;
         const pentatonic = [523.25, 587.33, 659.25, 783.99, 880.00, 1046.50, 1174.66, 1318.51];
@@ -351,277 +287,242 @@
             } catch (e) {}
         }
 
-        function playClack(pitchMult = 1) {
+        function playScratchChime(isGrand = false) {
             try {
                 const ac = getAudioCtx();
                 if (!ac) return;
                 if (ac.state === 'suspended') ac.resume();
-                const now = ac.currentTime;
-                const osc = ac.createOscillator();
-                const gain = ac.createGain();
-                osc.type = 'triangle';
-                osc.frequency.setValueAtTime(340 * pitchMult, now);
-                osc.frequency.exponentialRampToValueAtTime(120 * pitchMult, now + 0.04);
-                gain.gain.setValueAtTime(0.065, now);
-                gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.045);
-                osc.connect(gain);
-                gain.connect(ac.destination);
-                osc.start(now);
-                osc.stop(now + 0.05);
-            } catch (e) {}
-        }
 
-        function playChime(isGrand = false) {
-            try {
-                const ac = getAudioCtx();
-                if (!ac) return;
-                if (ac.state === 'suspended') ac.resume();
                 const now = ac.currentTime;
-                const freqs = isGrand ? [523.25, 659.25, 783.99, 1046.50, 1318.51] : [pentatonic[noteIdx % pentatonic.length]];
+                const freqs = isGrand ? [523.25, 659.25, 783.99, 1046.50] : [pentatonic[noteIdx % pentatonic.length]];
                 noteIdx++;
 
-                freqs.forEach((f, i) => {
+                freqs.forEach((f, idx) => {
                     const osc = ac.createOscillator();
                     const gain = ac.createGain();
                     osc.type = isGrand ? 'triangle' : 'sine';
-                    const start = now + i * 0.05;
+                    const start = now + idx * 0.055;
                     osc.frequency.setValueAtTime(f, start);
+                    osc.frequency.exponentialRampToValueAtTime(f * 1.04, start + 0.14);
+
                     gain.gain.setValueAtTime(0.001, start);
-                    gain.gain.exponentialRampToValueAtTime(isGrand ? 0.11 : 0.075, start + 0.018);
-                    gain.gain.exponentialRampToValueAtTime(0.0001, start + (isGrand ? 0.85 : 0.35));
+                    gain.gain.exponentialRampToValueAtTime(isGrand ? 0.14 : 0.085, start + 0.015);
+                    gain.gain.exponentialRampToValueAtTime(0.0001, start + (isGrand ? 0.85 : 0.28));
+
                     osc.connect(gain);
                     gain.connect(ac.destination);
                     osc.start(start);
-                    osc.stop(start + (isGrand ? 0.9 : 0.38));
+                    osc.stop(start + (isGrand ? 0.9 : 0.32));
                 });
             } catch (e) {}
         }
 
-        function vibrate(pattern) {
+        function gentleVibrate(pattern) {
             if (navigator.vibrate) {
                 try { navigator.vibrate(pattern); } catch (e) {}
             }
         }
 
-        function computeSizes() {
-            const availW = Math.min(width - 68, 470);
-            const availH = Math.min(height - 165, 650);
-            const gap = Math.max(4, Math.min(7, Math.floor(availW * 0.013)));
-            const sizeByW = Math.floor((availW - gap * (NUM_COLS - 1)) / NUM_COLS);
-            const sizeByH = Math.floor((availH - gap * (NUM_ROWS - 1)) / NUM_ROWS);
-            const size = Math.max(28, Math.min(50, Math.min(sizeByW, sizeByH)));
+        function drawFoil() {
+            const rect = cardBox.getBoundingClientRect();
+            cardW = Math.round(rect.width);
+            cardH = Math.round(rect.height);
 
-            frame.style.setProperty('--size', `${size}px`);
-            frame.style.setProperty('--half', `${size / 2}px`);
-            frame.style.setProperty('--gap', `${gap}px`);
-        }
+            scratchCanvas.width = cardW;
+            scratchCanvas.height = cardH;
+            scratchCanvas.classList.remove('cleared');
 
-        // Choose a symmetrical symbol & color based on distance from grid center
-        function getPatternStyle(r, c) {
-            const dr = Math.abs(r - (NUM_ROWS - 1) / 2);
-            const dc = Math.abs(c - (NUM_COLS - 1) / 2);
-            const ring = Math.round(dr + dc); // diamond symmetry!
+            sCtx.globalCompositeOperation = 'source-over';
 
-            const patternSymbols = ["✦", "✿", "◆", "★", "❀", "❖", "♥", "✺"];
-            const sym = patternSymbols[ring % patternSymbols.length];
-            const bg = RING_PALETTES[1 + (ring % (RING_PALETTES.length - 1))];
-            return { sym, bg };
-        }
+            // Rich metallic gold foil gradient
+            const grad = sCtx.createLinearGradient(0, 0, cardW, cardH);
+            grad.addColorStop(0, '#c89b3c');
+            grad.addColorStop(0.28, '#f5de8a');
+            grad.addColorStop(0.55, '#b88628');
+            grad.addColorStop(0.82, '#fae6a2');
+            grad.addColorStop(1, '#9c6f1d');
+            sCtx.fillStyle = grad;
+            sCtx.fillRect(0, 0, cardW, cardH);
 
-        function buildAbacus() {
-            frame.innerHTML = '';
-            beads = [];
-
-            for (let r = 0; r < NUM_ROWS; r++) {
-                const rowEl = document.createElement('div');
-                rowEl.className = 'abacus-row';
-
-                const rod = document.createElement('div');
-                rod.className = 'rod';
-                rowEl.appendChild(rod);
-
-                for (let c = 0; c < NUM_COLS; c++) {
-                    const slot = document.createElement('div');
-                    slot.className = 'bead-slot';
-
-                    const cube = document.createElement('div');
-                    cube.className = 'cube';
-
-                    // Determine if this cell is a message letter or a symmetrical mosaic pebble
-                    const msgChar = MESSAGE_GRID[r] ? MESSAGE_GRID[r][c] : " ";
-                    const isLetter = msgChar && msgChar !== " ";
-
-                    const pat = getPatternStyle(r, c);
-                    const frontData = isLetter
-                        ? { cls: 'front letter-face final-face', txt: msgChar, bg: RING_PALETTES[0] }
-                        : { cls: 'front pattern-face final-face', txt: pat.sym, bg: pat.bg };
-
-                    // Randomize the other 3 sides so it looks like a lively colorful mix before spinning
-                    const facesData = [
-                        frontData,
-                        {
-                            cls: 'top pattern-face',
-                            txt: RANDOM_SYMBOLS[(r * 3 + c * 5) % RANDOM_SYMBOLS.length],
-                            bg: RING_PALETTES[1 + ((r + c + 1) % 6)]
-                        },
-                        {
-                            cls: 'back pattern-face',
-                            txt: RANDOM_SYMBOLS[(r * 7 + c * 2) % RANDOM_SYMBOLS.length],
-                            bg: RING_PALETTES[1 + ((r + c + 3) % 6)]
-                        },
-                        {
-                            cls: 'bottom pattern-face',
-                            txt: RANDOM_SYMBOLS[(r * 5 + c * 4) % RANDOM_SYMBOLS.length],
-                            bg: RING_PALETTES[1 + ((r + c + 5) % 6)]
-                        }
-                    ];
-
-                    facesData.forEach(fd => {
-                        const f = document.createElement('div');
-                        f.className = `face ${fd.cls}`;
-                        f.textContent = fd.txt;
-                        f.style.background = fd.bg;
-                        cube.appendChild(f);
-                    });
-
-                    // Start scrambled on random symbol faces
-                    const startAngle = [90, 180, 270][Math.floor(Math.random() * 3)];
-                    cube.style.transform = `rotateX(${startAngle}deg)`;
-
-                    slot.appendChild(cube);
-                    rowEl.appendChild(slot);
-
-                    beads.push({
-                        el: cube,
-                        r,
-                        c,
-                        isLetter,
-                        angle: startAngle
-                    });
-                }
-
-                frame.appendChild(rowEl);
+            // Subtle shimmer grain speckles
+            for (let i = 0; i < 900; i++) {
+                const x = Math.random() * cardW;
+                const y = Math.random() * cardH;
+                const r = Math.random() * 1.4;
+                sCtx.fillStyle = Math.random() > 0.5 ? 'rgba(255,255,255,0.22)' : 'rgba(60,40,10,0.12)';
+                sCtx.fillRect(x, y, r, r);
             }
 
-            computeSizes();
+            // Embossed prompt text on the foil
+            sCtx.save();
+            sCtx.font = `700 ${Math.max(18, Math.round(cardW * 0.06))}px "Cinzel", Georgia, serif`;
+            sCtx.textAlign = 'center';
+            sCtx.textBaseline = 'middle';
+            sCtx.fillStyle = 'rgba(72, 46, 10, 0.72)';
+            sCtx.shadowColor = 'rgba(255, 255, 255, 0.45)';
+            sCtx.shadowOffsetY = 1;
+            sCtx.fillText('SCRATCH HERE', cardW / 2, cardH / 2 - 12);
+
+            sCtx.font = `500 ${Math.max(11, Math.round(cardW * 0.032))}px "Inter", sans-serif`;
+            sCtx.fillStyle = 'rgba(72, 46, 10, 0.65)';
+            sCtx.fillText('✦ 2027 SURPRISE ✦', cardW / 2, cardH / 2 + 20);
+            sCtx.restore();
         }
 
-        function spawnConfetti(x, y, count = 48) {
-            const colors = ["#fde047", "#ff6b6b", "#48dbfb", "#ff9ff3", "#1dd1a1", "#a29bfe", "#ffffff"];
+        function spawnSparkles(screenX, screenY, count = 8, isGrand = false) {
+            const colors = ['#fde047', '#f59e0b', '#ffffff', '#bae6fd', '#f9a8d4'];
             for (let i = 0; i < count; i++) {
                 const ang = Math.random() * Math.PI * 2;
-                const spd = 2.5 + Math.random() * 6.5;
+                const spd = (isGrand ? 2.5 : 0.8) + Math.random() * (isGrand ? 6.0 : 2.8);
                 particles.push({
-                    x,
-                    y,
+                    x: screenX,
+                    y: screenY,
                     vx: Math.cos(ang) * spd,
-                    vy: Math.sin(ang) * spd - 2.4,
-                    size: 3.5 + Math.random() * 5,
+                    vy: Math.sin(ang) * spd - (isGrand ? 2.0 : 0.3),
+                    size: 2 + Math.random() * (isGrand ? 4.2 : 2.6),
                     color: colors[Math.floor(Math.random() * colors.length)],
                     alpha: 1,
-                    decay: 0.011 + Math.random() * 0.013,
-                    rot: Math.random() * Math.PI * 2,
-                    rotV: (Math.random() - 0.5) * 0.25
+                    decay: 0.015 + Math.random() * 0.02
                 });
             }
         }
 
-        function triggerSpin(direction = 1) {
-            if (isSpinning) return;
-            unlockAudio();
-            isSpinning = true;
-
-            frame.classList.remove('revealed');
-            statusDot.className = 'status-dot spinning';
-            progressText.textContent = 'Spinning...';
-            hintBadge.textContent = 'Arranging the mosaic pattern...';
-            vibrate(25);
-
-            // Rapid tactile clacks across the spin
-            for (let i = 0; i < 10; i++) {
-                setTimeout(() => {
-                    playClack(0.88 + (i % 5) * 0.1);
-                    vibrate(9);
-                }, 70 + i * 115);
-            }
-
-            let maxEnd = 0;
-            beads.forEach(bead => {
-                // Ripple wave from top-left to bottom-right
-                const delay = bead.r * 90 + bead.c * 42;
-                const fullSpins = 3 + (bead.r % 2) + Math.floor(Math.random() * 2);
-                const duration = 1250 + bead.r * 130 + bead.c * 45;
-                const targetAngle = direction * fullSpins * 360;
-
-                bead.el.style.transition = `transform ${duration}ms cubic-bezier(0.15, 0.88, 0.25, 1) ${delay}ms`;
-                bead.el.style.transform = `rotateX(${targetAngle}deg)`;
-                bead.angle = targetAngle;
-
-                const end = delay + duration;
-                if (end > maxEnd) maxEnd = end;
-            });
-
-            // Soft row lock chimes
-            for (let r = 0; r < NUM_ROWS; r++) {
-                setTimeout(() => {
-                    playChime(false);
-                    vibrate(10);
-                }, 1350 + r * 210);
-            }
-
-            // Grand Finale
-            setTimeout(() => {
-                isSpinning = false;
-                frame.classList.add('revealed');
-                statusDot.className = 'status-dot complete';
-                progressText.textContent = 'Happy New Year 2027! ✨';
-                hintBadge.textContent = 'Swipe again to re-spin the mosaic! ✨';
-
-                playChime(true);
-                vibrate([45, 65, 80]);
-                spawnConfetti(width * 0.5, height * 0.48, 85);
-            }, maxEnd + 80);
+        function getCanvasPos(e) {
+            const rect = scratchCanvas.getBoundingClientRect();
+            return {
+                x: e.clientX - rect.left,
+                y: e.clientY - rect.top,
+                sx: e.clientX,
+                sy: e.clientY
+            };
         }
 
-        // Swipe anywhere on screen
-        window.addEventListener('pointerdown', (e) => {
-            if (e.target.closest('#resetBtn')) return;
-            unlockAudio();
-            swipeStart = { x: e.clientX, y: e.clientY };
-        });
+        function scratchAt(pos) {
+            if (isComplete) return;
 
-        window.addEventListener('pointerup', (e) => {
-            if (!swipeStart) return;
-            const dy = e.clientY - swipeStart.y;
-            const dx = e.clientX - swipeStart.x;
-            swipeStart = null;
-            if (Math.hypot(dx, dy) >= 16) {
-                triggerSpin(dy < 0 ? 1 : -1);
+            sCtx.globalCompositeOperation = 'destination-out';
+            sCtx.lineCap = 'round';
+            sCtx.lineJoin = 'round';
+            sCtx.lineWidth = Math.max(36, Math.round(cardW * 0.11));
+
+            if (lastPos) {
+                sCtx.beginPath();
+                sCtx.moveTo(lastPos.x, lastPos.y);
+                sCtx.lineTo(pos.x, pos.y);
+                sCtx.stroke();
+            } else {
+                sCtx.beginPath();
+                sCtx.arc(pos.x, pos.y, sCtx.lineWidth / 2, 0, Math.PI * 2);
+                sCtx.fill();
             }
+
+            lastPos = { x: pos.x, y: pos.y };
+            spawnSparkles(pos.sx, pos.sy, 4, false);
+
+            const now = Date.now();
+            if (now - lastSoundTime > 95) {
+                playScratchChime(false);
+                gentleVibrate(10);
+                lastSoundTime = now;
+            }
+
+            if (now - lastCheckTime > 180) {
+                checkProgress();
+                lastCheckTime = now;
+            }
+        }
+
+        function checkProgress() {
+            const imgData = sCtx.getImageData(0, 0, cardW, cardH).data;
+            let cleared = 0;
+            const step = 16; // fast sampling
+            const total = Math.floor(imgData.length / (4 * step));
+
+            for (let i = 3; i < imgData.length; i += 4 * step) {
+                if (imgData[i] < 128) cleared++;
+            }
+
+            const pct = Math.min(100, Math.round((cleared / total) * 100));
+            progressText.textContent = `${pct}% Scratched`;
+
+            if (pct >= 58 && !isComplete) {
+                isComplete = true;
+                scratchCanvas.classList.add('cleared');
+                progressText.textContent = 'Happy New Year 2027! ✨';
+                statusDot.className = 'status-dot complete';
+                hintBadge.textContent = 'Wish revealed! Tap Replay to scratch again ✨';
+
+                playScratchChime(true);
+                gentleVibrate([40, 60, 80]);
+                const rect = cardBox.getBoundingClientRect();
+                spawnSparkles(rect.left + rect.width / 2, rect.top + rect.height / 2, 65, true);
+            }
+        }
+
+        function resetCard() {
+            unlockAudio();
+            playScratchChime(false);
+            gentleVibrate(15);
+            isComplete = false;
+            isScratching = false;
+            lastPos = null;
+            progressText.textContent = '0% Scratched';
+            statusDot.className = 'status-dot';
+            hintBadge.textContent = 'Rub the golden foil to reveal your wish! ✨';
+            drawFoil();
+        }
+
+        // Pointer events (works smoothly on both phone touch and desktop mouse)
+        scratchCanvas.addEventListener('pointerdown', (e) => {
+            unlockAudio();
+            isScratching = true;
+            lastPos = null;
+            const pos = getCanvasPos(e);
+            playScratchChime(false);
+            gentleVibrate(12);
+            scratchAt(pos);
+            lastSoundTime = Date.now();
         });
 
-        resetBtn.addEventListener('click', () => triggerSpin(1));
+        scratchCanvas.addEventListener('pointermove', (e) => {
+            if (!isScratching || isComplete) return;
+            scratchAt(getCanvasPos(e));
+        });
 
-        function resizeCanvas() {
-            width = window.innerWidth;
-            height = window.innerHeight;
+        function stopScratch() {
+            isScratching = false;
+            lastPos = null;
+        }
+
+        window.addEventListener('pointerup', stopScratch);
+        window.addEventListener('pointercancel', stopScratch);
+
+        // Mobile touchstart safeguard for instant audio unlock
+        scratchCanvas.addEventListener('touchstart', () => {
+            unlockAudio();
+        }, { passive: true });
+
+        resetBtn.addEventListener('click', resetCard);
+
+        function resizeFX() {
+            fxW = window.innerWidth;
+            fxH = window.innerHeight;
             dpr = Math.min(window.devicePixelRatio || 1, 2);
-            fxCanvas.width = width * dpr;
-            fxCanvas.height = height * dpr;
-            fxCanvas.style.width = `${width}px`;
-            fxCanvas.style.height = `${height}px`;
-            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-            computeSizes();
+            fxCanvas.width = fxW * dpr;
+            fxCanvas.height = fxH * dpr;
+            fxCanvas.style.width = `${fxW}px`;
+            fxCanvas.style.height = `${fxH}px`;
+            fxCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            if (!isComplete) drawFoil();
         }
 
         function animateFX() {
-            ctx.clearRect(0, 0, width, height);
+            fxCtx.clearRect(0, 0, fxW, fxH);
             for (let i = particles.length - 1; i >= 0; i--) {
                 const p = particles[i];
                 p.x += p.vx;
                 p.y += p.vy;
-                p.vy += 0.14;
-                p.rot += p.rotV;
+                p.vy += 0.09;
                 p.alpha -= p.decay;
 
                 if (p.alpha <= 0) {
@@ -629,21 +530,23 @@
                     continue;
                 }
 
-                ctx.save();
-                ctx.globalAlpha = p.alpha;
-                ctx.translate(p.x, p.y);
-                ctx.rotate(p.rot);
-                ctx.fillStyle = p.color;
-                ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.7);
-                ctx.restore();
+                fxCtx.save();
+                fxCtx.globalAlpha = p.alpha;
+                fxCtx.fillStyle = p.color;
+                fxCtx.shadowColor = p.color;
+                fxCtx.shadowBlur = 8;
+                fxCtx.beginPath();
+                fxCtx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+                fxCtx.fill();
+                fxCtx.restore();
             }
             requestAnimationFrame(animateFX);
         }
 
-        window.addEventListener('resize', resizeCanvas);
+        window.addEventListener('resize', resizeFX);
 
-        buildAbacus();
-        resizeCanvas();
+        resizeFX();
+        drawFoil();
         animateFX();
     </script>
 </body>
