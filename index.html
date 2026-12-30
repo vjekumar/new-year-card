@@ -21,7 +21,7 @@
             width: 100%;
             height: 100%;
             overflow: hidden;
-            background-color: #060913;
+            background-color: #070b14;
             font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
             touch-action: none;
         }
@@ -37,7 +37,7 @@
         }
 
         #bgCanvas { z-index: 1; }
-        #foilCanvas { z-index: 2; cursor: crosshair; }
+        #foilCanvas { z-index: 2; cursor: pointer; }
         #particleCanvas { z-index: 3; pointer-events: none; }
 
         .ui-layer {
@@ -75,19 +75,19 @@
             border-radius: 9999px;
             font-size: 13px;
             font-weight: 500;
-            background: rgba(15, 23, 42, 0.58);
+            background: rgba(12, 20, 36, 0.55);
             backdrop-filter: blur(12px);
             -webkit-backdrop-filter: blur(12px);
-            border: 1px solid rgba(245, 208, 118, 0.3);
-            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
-            color: #f8e3a3;
+            border: 1px solid rgba(255, 255, 255, 0.25);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.35);
+            color: #eef6ff;
             cursor: pointer;
             transition: all 0.25s ease;
         }
 
         .glass-pill:hover {
-            background: rgba(30, 41, 59, 0.75);
-            border-color: rgba(245, 208, 118, 0.55);
+            background: rgba(24, 38, 64, 0.72);
+            border-color: rgba(255, 255, 255, 0.45);
             transform: translateY(-1px);
         }
 
@@ -99,14 +99,14 @@
             width: 8px;
             height: 8px;
             border-radius: 50%;
-            background: #fcd34d;
-            box-shadow: 0 0 8px rgba(252, 211, 77, 0.9);
+            background: #93c5fd;
+            box-shadow: 0 0 8px rgba(147, 197, 253, 0.9);
             transition: background 0.3s ease, box-shadow 0.3s ease;
         }
 
         .status-dot.complete {
-            background: #34d399;
-            box-shadow: 0 0 10px rgba(52, 211, 153, 0.9);
+            background: #fcd34d;
+            box-shadow: 0 0 10px rgba(252, 211, 77, 0.95);
         }
 
         @keyframes pulseSlow {
@@ -132,21 +132,21 @@
         <div class="top-row">
             <div class="glass-pill" style="cursor: default;">
                 <span id="statusDot" class="status-dot"></span>
-                <span id="progressText">0% Revealed</span>
+                <span id="progressText">0% Wiped</span>
             </div>
 
-            <button id="resetBtn" class="glass-pill" type="button" aria-label="Reset Card">
+            <button id="resetBtn" class="glass-pill" type="button" aria-label="Fog Glass Again">
                 <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                     <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
                     <path d="M3 3v5h5"/>
                 </svg>
-                <span>Reset Card</span>
+                <span>Fog Glass</span>
             </button>
         </div>
 
         <div class="bottom-row">
             <div id="hintBadge" class="glass-pill hint-pulse">
-                Tap or drag your finger to reveal the wish...
+                Wipe the foggy glass with your finger...
             </div>
         </div>
     </div>
@@ -154,14 +154,20 @@
     <script>
         const CONFIG = {
             message: "HAPPY NEW YEAR 2027! ✨",
-            letterSpacing: 32,
-            scratchRadius: 42,
+            letterSpacing: 34,
+            wipeRadius: 46,
             tapMoveThreshold: 12,
-            abstractSpacing: 28,
-            vibrateMs: 14,
-            colors: [
-                "#FFD700", "#FFE596", "#FF9F43", "#FF6B6B",
-                "#54A0FF", "#A29BFE", "#55EFC4", "#FDCB6E"
+            abstractSpacing: 32,
+            vibrateMs: 12,
+            bokehColors: [
+                "rgba(255, 200, 87, 0.36)",
+                "rgba(255, 130, 67, 0.28)",
+                "rgba(120, 190, 255, 0.30)",
+                "rgba(255, 244, 214, 0.32)",
+                "rgba(255, 107, 129, 0.24)"
+            ],
+            sparkleColors: [
+                "#E0F2FE", "#BAE6FD", "#FFFFFF", "#FDE68A", "#FCD34D"
             ]
         };
 
@@ -192,8 +198,9 @@
         let charIndex = 0;
         let messageComplete = false;
         let particles = [];
+        let drips = [];
 
-        // Web Audio API (synchronous first-touch unlock & playback)
+        // Web Audio API (synchronous first-touch unlock & soft glass-chime playback)
         let audioCtx = null;
         let audioUnlocked = false;
         const pentatonicNotes = [523.25, 587.33, 659.25, 783.99, 880.00, 1046.50, 1174.66, 1318.51];
@@ -218,7 +225,6 @@
                     ctx.resume();
                 }
 
-                // 1-sample silent buffer for iOS Safari / mobile unlock
                 if (!audioUnlocked) {
                     const buffer = ctx.createBuffer(1, 1, 22050);
                     const source = ctx.createBufferSource();
@@ -239,24 +245,23 @@
 
                 osc.type = isGrand ? 'triangle' : 'sine';
                 osc.frequency.setValueAtTime(baseFreq, now);
-                osc.frequency.exponentialRampToValueAtTime(baseFreq * 1.04, now + 0.2);
+                osc.frequency.exponentialRampToValueAtTime(baseFreq * 1.03, now + 0.22);
 
                 gain.gain.setValueAtTime(0.001, now);
-                gain.gain.exponentialRampToValueAtTime(isGrand ? 0.16 : 0.12, now + 0.02);
-                gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.42);
+                gain.gain.exponentialRampToValueAtTime(isGrand ? 0.14 : 0.09, now + 0.025);
+                gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.45);
 
                 osc.connect(gain);
                 gain.connect(ctx.destination);
                 osc.start(now);
-                osc.stop(now + 0.45);
+                osc.stop(now + 0.48);
             } catch (err) {}
         }
 
-        function playSparkleChime(isGrand = false) {
+        function playChime(isGrand = false) {
             unlockAndPlay(isGrand);
         }
 
-        // Play immediately on touchstart (mobile) and mousedown (desktop)
         foilCanvas.addEventListener('touchstart', () => {
             unlockAndPlay(false);
             lastMoveSoundTime = Date.now();
@@ -294,81 +299,116 @@
             initCard();
         }
 
-        function drawBackgroundBase() {
-            const grad = bgCtx.createRadialGradient(
-                width * 0.5, height * 0.45, 20,
-                width * 0.5, height * 0.5, Math.max(width, height) * 0.85
-            );
-            grad.addColorStop(0, '#161b33');
-            grad.addColorStop(0.55, '#0b0e1e');
-            grad.addColorStop(1, '#04060d');
+        // Layer 1: Cozy night road / city bokeh lights seen through clear glass
+        function drawNightWindowBackground() {
+            const grad = bgCtx.createLinearGradient(0, 0, 0, height);
+            grad.addColorStop(0, '#070b18');
+            grad.addColorStop(0.55, '#0f172a');
+            grad.addColorStop(1, '#111827');
 
             bgCtx.globalCompositeOperation = 'source-over';
             bgCtx.fillStyle = grad;
             bgCtx.fillRect(0, 0, width, height);
 
-            for (let i = 0; i < 90; i++) {
+            // Soft out-of-focus city / headlight bokeh orbs
+            const orbCount = Math.max(18, Math.floor((width * height) / 18000));
+            for (let i = 0; i < orbCount; i++) {
                 const x = Math.random() * width;
-                const y = Math.random() * height;
-                const r = Math.random() * 1.4;
-                const alpha = 0.12 + Math.random() * 0.35;
+                const y = height * 0.25 + Math.random() * height * 0.7;
+                const r = 22 + Math.random() * 68;
+                const color = CONFIG.bokehColors[Math.floor(Math.random() * CONFIG.bokehColors.length)];
+
+                const orb = bgCtx.createRadialGradient(x, y, r * 0.1, x, y, r);
+                orb.addColorStop(0, color);
+                orb.addColorStop(0.7, color.replace(/0\.\d+\)$/, '0.08)'));
+                orb.addColorStop(1, 'rgba(0,0,0,0)');
+
                 bgCtx.beginPath();
                 bgCtx.arc(x, y, r, 0, Math.PI * 2);
-                bgCtx.fillStyle = `rgba(255, 232, 163, ${alpha})`;
+                bgCtx.fillStyle = orb;
+                bgCtx.fill();
+            }
+
+            // Crisp distant stars in upper windshield
+            for (let i = 0; i < 65; i++) {
+                const x = Math.random() * width;
+                const y = Math.random() * (height * 0.55);
+                const r = Math.random() * 1.3;
+                bgCtx.beginPath();
+                bgCtx.arc(x, y, r, 0, Math.PI * 2);
+                bgCtx.fillStyle = `rgba(255, 250, 230, ${0.18 + Math.random() * 0.45})`;
                 bgCtx.fill();
             }
         }
 
-        function drawFoilOverlay() {
+        // Layer 2: Frosted dew / condensation mist with realistic water droplets
+        function drawDewOverlay() {
             foilCtx.globalCompositeOperation = 'source-over';
+            foilCtx.clearRect(0, 0, width, height);
 
-            const grad = foilCtx.createLinearGradient(0, 0, width, height);
-            grad.addColorStop(0, '#1a233a');
-            grad.addColorStop(0.28, '#2c2519');
-            grad.addColorStop(0.52, '#5c4723');
-            grad.addColorStop(0.75, '#1d263b');
-            grad.addColorStop(1, '#121826');
+            // Translucent cool misty glass tint
+            const mistGrad = foilCtx.createLinearGradient(0, 0, width, height);
+            mistGrad.addColorStop(0, 'rgba(205, 224, 242, 0.80)');
+            mistGrad.addColorStop(0.5, 'rgba(182, 206, 228, 0.76)');
+            mistGrad.addColorStop(1, 'rgba(155, 182, 208, 0.82)');
 
-            foilCtx.fillStyle = grad;
+            foilCtx.fillStyle = mistGrad;
             foilCtx.fillRect(0, 0, width, height);
 
-            foilCtx.save();
-            foilCtx.strokeStyle = 'rgba(255, 223, 128, 0.045)';
-            foilCtx.lineWidth = 1.5;
-            for (let i = -height; i < width + height; i += 14) {
+            // Subtle cloudy condensation patches
+            for (let i = 0; i < 24; i++) {
+                const cx = Math.random() * width;
+                const cy = Math.random() * height;
+                const r = 80 + Math.random() * 160;
+                const patch = foilCtx.createRadialGradient(cx, cy, 10, cx, cy, r);
+                patch.addColorStop(0, 'rgba(255, 255, 255, 0.18)');
+                patch.addColorStop(1, 'rgba(255, 255, 255, 0)');
+                foilCtx.fillStyle = patch;
                 foilCtx.beginPath();
-                foilCtx.moveTo(i, 0);
-                foilCtx.lineTo(i - height * 0.6, height);
-                foilCtx.stroke();
-            }
-            foilCtx.restore();
-
-            const sparkleCount = Math.floor((width * height) / 1400);
-            for (let i = 0; i < sparkleCount; i++) {
-                const x = Math.random() * width;
-                const y = Math.random() * height;
-                const r = Math.random() * 1.6;
-                const isGold = Math.random() > 0.25;
-                const alpha = 0.1 + Math.random() * 0.5;
-                foilCtx.beginPath();
-                foilCtx.arc(x, y, r, 0, Math.PI * 2);
-                foilCtx.fillStyle = isGold
-                    ? `rgba(250, 214, 117, ${alpha})`
-                    : `rgba(255, 255, 255, ${alpha * 0.75})`;
+                foilCtx.arc(cx, cy, r, 0, Math.PI * 2);
                 foilCtx.fill();
             }
 
+            // Tiny dew droplets scattered across the windshield
+            const dropCount = Math.floor((width * height) / 900);
+            for (let i = 0; i < dropCount; i++) {
+                const x = Math.random() * width;
+                const y = Math.random() * height;
+                const r = 0.8 + Math.pow(Math.random(), 2.2) * 4.5;
+
+                // Subtle bottom shadow
+                foilCtx.beginPath();
+                foilCtx.arc(x, y + r * 0.25, r, 0, Math.PI * 2);
+                foilCtx.fillStyle = 'rgba(20, 35, 58, 0.18)';
+                foilCtx.fill();
+
+                // Translucent droplet body
+                foilCtx.beginPath();
+                foilCtx.arc(x, y, r, 0, Math.PI * 2);
+                foilCtx.fillStyle = 'rgba(225, 240, 255, 0.28)';
+                foilCtx.fill();
+
+                // Top-left specular highlight
+                if (r > 1.8) {
+                    foilCtx.beginPath();
+                    foilCtx.arc(x - r * 0.3, y - r * 0.3, r * 0.32, 0, Math.PI * 2);
+                    foilCtx.fillStyle = 'rgba(255, 255, 255, 0.7)';
+                    foilCtx.fill();
+                }
+            }
+
+            // Faint etched watermark in the fog
             foilCtx.save();
             foilCtx.translate(width / 2, height / 2);
             foilCtx.textAlign = 'center';
             foilCtx.textBaseline = 'middle';
             const titleSize = Math.max(20, Math.min(30, width * 0.06));
             foilCtx.font = `700 ${titleSize}px "Cinzel", Georgia, serif`;
-            foilCtx.fillStyle = 'rgba(250, 214, 117, 0.26)';
+            foilCtx.fillStyle = 'rgba(30, 50, 78, 0.28)';
             foilCtx.fillText('2027', 0, -14);
-            foilCtx.font = '400 12px "Inter", sans-serif';
-            foilCtx.fillStyle = 'rgba(250, 214, 117, 0.22)';
-            foilCtx.fillText('SCRATCH OR TAP', 0, 14);
+            foilCtx.font = '500 12px "Inter", sans-serif';
+            foilCtx.fillStyle = 'rgba(30, 50, 78, 0.25)';
+            foilCtx.fillText('WIPE THE DEW', 0, 14);
             foilCtx.restore();
         }
 
@@ -381,9 +421,10 @@
             lastStampPos = null;
             hasDraggedBeyondTap = false;
             particles = [];
+            drips = [];
 
-            drawBackgroundBase();
-            drawFoilOverlay();
+            drawNightWindowBackground();
+            drawDewOverlay();
             updateUI();
         }
 
@@ -391,7 +432,7 @@
             if (messageComplete) {
                 progressText.textContent = "Wish Revealed! ✨";
                 statusDot.className = "status-dot complete";
-                hintBadge.textContent = "Keep tapping or drawing for glowing New Year art! ✨";
+                hintBadge.textContent = "Keep wiping the glass for glowing stars & droplets! ✨";
                 return;
             }
 
@@ -400,24 +441,24 @@
                 .filter(c => c.trim().length > 0).length;
             const pct = Math.min(100, Math.round((revealedNonSpace / nonSpaceTotal) * 100));
 
-            progressText.textContent = `${pct}% Revealed`;
+            progressText.textContent = `${pct}% Wiped`;
             statusDot.className = "status-dot";
 
             if (charIndex === 0) {
-                hintBadge.textContent = "Tap or drag your finger to reveal the wish...";
+                hintBadge.textContent = "Wipe the foggy glass with your finger...";
             } else {
                 const remaining = nonSpaceTotal - revealedNonSpace;
-                hintBadge.textContent = `${remaining} letter${remaining === 1 ? '' : 's'} left — keep going!`;
+                hintBadge.textContent = `${remaining} letter${remaining === 1 ? '' : 's'} left — keep wiping!`;
             }
         }
 
-        function scratchCircle(x, y, radius = CONFIG.scratchRadius) {
+        function wipeCircle(x, y, radius = CONFIG.wipeRadius) {
             foilCtx.save();
             foilCtx.globalCompositeOperation = 'destination-out';
 
             const grad = foilCtx.createRadialGradient(x, y, radius * 0.25, x, y, radius);
             grad.addColorStop(0, 'rgba(0,0,0,1)');
-            grad.addColorStop(0.7, 'rgba(0,0,0,0.92)');
+            grad.addColorStop(0.65, 'rgba(0,0,0,0.88)');
             grad.addColorStop(1, 'rgba(0,0,0,0)');
 
             foilCtx.fillStyle = grad;
@@ -427,12 +468,12 @@
             foilCtx.restore();
         }
 
-        function scratchSegment(x1, y1, x2, y2, radius = CONFIG.scratchRadius * 0.85) {
+        function wipeSegment(x1, y1, x2, y2, radius = CONFIG.wipeRadius * 0.88) {
             const dist = Math.hypot(x2 - x1, y2 - y1);
-            const steps = Math.max(1, Math.ceil(dist / 8));
+            const steps = Math.max(1, Math.ceil(dist / 7));
             for (let i = 0; i <= steps; i++) {
                 const t = i / steps;
-                scratchCircle(x1 + (x2 - x1) * t, y1 + (y2 - y1) * t, radius);
+                wipeCircle(x1 + (x2 - x1) * t, y1 + (y2 - y1) * t, radius);
             }
         }
 
@@ -440,7 +481,7 @@
             if (charIndex >= chars.length) {
                 messageComplete = true;
                 updateUI();
-                drawAbstractDesign(x, y, angle);
+                drawGlowingDoodle(x, y, angle);
                 return;
             }
 
@@ -460,136 +501,129 @@
                 const isEmoji = /[\u2700-\u27BF]|[\uE000-\uF8FF]|\u200D|[\uD83C-\uDBFF\uDC00-\uDFFF]/.test(ch);
                 bgCtx.font = isEmoji
                     ? '28px sans-serif'
-                    : '900 30px "Cinzel", Georgia, serif';
+                    : '900 32px "Cinzel", Georgia, serif';
                 bgCtx.textAlign = 'center';
                 bgCtx.textBaseline = 'middle';
 
-                const color = CONFIG.colors[(charIndex - 1) % 3];
+                // Warm glowing golden text peeking through the wiped glass
                 bgCtx.shadowColor = '#FFD700';
-                bgCtx.shadowBlur = 16;
-                bgCtx.fillStyle = color;
+                bgCtx.shadowBlur = 18;
+                bgCtx.fillStyle = '#FFE596';
                 bgCtx.fillText(ch, 0, 0);
 
-                bgCtx.shadowBlur = 4;
-                bgCtx.fillStyle = '#FFF9E6';
+                bgCtx.shadowBlur = 5;
+                bgCtx.fillStyle = '#FFFFFF';
                 bgCtx.fillText(ch, 0, 0);
 
                 bgCtx.restore();
             }
 
+            // Occasionally spawn a water drip rolling down from the wiped spot
+            if (Math.random() < 0.45) {
+                drips.push({
+                    x: x + (Math.random() - 0.5) * 18,
+                    y: y + 10,
+                    vy: 0.7 + Math.random() * 1.1,
+                    r: 2.5 + Math.random() * 2.5,
+                    life: 1
+                });
+            }
+
             if (charIndex >= chars.length) {
                 messageComplete = true;
-                spawnBurst(x, y, 32, true);
-                playSparkleChime(true);
-                gentleVibrate(60);
+                spawnDropletBurst(x, y, 28, true);
+                playChime(true);
+                gentleVibrate(55);
             } else {
-                spawnBurst(x, y, 9, false);
-                playSparkleChime(false);
+                spawnDropletBurst(x, y, 8, false);
+                playChime(false);
                 gentleVibrate(CONFIG.vibrateMs);
             }
 
             updateUI();
         }
 
-        function drawAbstractDesign(x, y, angle = 0) {
-            const type = Math.floor(Math.random() * 5);
-            const color = CONFIG.colors[Math.floor(Math.random() * CONFIG.colors.length)];
-            const size = 14 + Math.random() * 18;
+        function drawGlowingDoodle(x, y, angle = 0) {
+            const color = Math.random() > 0.4 ? '#FFE596' : '#BAE6FD';
+            const size = 12 + Math.random() * 14;
 
             bgCtx.save();
             bgCtx.translate(x, y);
             bgCtx.rotate(angle + Math.random() * Math.PI);
             bgCtx.shadowColor = color;
-            bgCtx.shadowBlur = 18;
+            bgCtx.shadowBlur = 16;
+            bgCtx.fillStyle = color;
 
-            if (type === 0) {
-                bgCtx.fillStyle = color;
-                bgCtx.beginPath();
-                for (let i = 0; i < 8; i++) {
-                    const r = i % 2 === 0 ? size : size * 0.25;
-                    const a = (i * Math.PI) / 4;
-                    if (i === 0) bgCtx.moveTo(Math.cos(a) * r, Math.sin(a) * r);
-                    else bgCtx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
-                }
-                bgCtx.closePath();
-                bgCtx.fill();
-            } else if (type === 1) {
-                bgCtx.strokeStyle = color;
-                bgCtx.lineWidth = 1.8;
-                const rays = 8 + Math.floor(Math.random() * 5);
-                for (let i = 0; i < rays; i++) {
-                    const a = (i / rays) * Math.PI * 2;
-                    bgCtx.beginPath();
-                    bgCtx.moveTo(Math.cos(a) * (size * 0.2), Math.sin(a) * (size * 0.2));
-                    bgCtx.lineTo(Math.cos(a) * size, Math.sin(a) * size);
-                    bgCtx.stroke();
-                }
-            } else if (type === 2) {
-                bgCtx.strokeStyle = color;
-                bgCtx.lineWidth = 2;
-                bgCtx.beginPath();
-                bgCtx.arc(0, 0, size * 0.85, 0, Math.PI * 2);
-                bgCtx.stroke();
-
-                bgCtx.lineWidth = 1.2;
-                bgCtx.beginPath();
-                bgCtx.arc(0, 0, size * 0.42, 0, Math.PI * 2);
-                bgCtx.stroke();
-            } else if (type === 3) {
-                bgCtx.strokeStyle = color;
-                bgCtx.lineWidth = 2.4;
-                bgCtx.lineCap = 'round';
-                bgCtx.beginPath();
-                bgCtx.moveTo(-size, -size * 0.4);
-                bgCtx.bezierCurveTo(-size * 0.3, size, size * 0.3, -size, size, size * 0.4);
-                bgCtx.stroke();
-            } else {
-                for (let i = 0; i < 4; i++) {
-                    const ox = (Math.random() - 0.5) * size * 1.4;
-                    const oy = (Math.random() - 0.5) * size * 1.4;
-                    const r = 3 + Math.random() * 4;
-                    bgCtx.fillStyle = CONFIG.colors[Math.floor(Math.random() * CONFIG.colors.length)];
-                    bgCtx.beginPath();
-                    bgCtx.moveTo(ox, oy - r);
-                    bgCtx.lineTo(ox + r, oy);
-                    bgCtx.lineTo(ox, oy + r);
-                    bgCtx.lineTo(ox - r, oy);
-                    bgCtx.closePath();
-                    bgCtx.fill();
-                }
+            // 4-point star sparkle etched onto the night glass
+            bgCtx.beginPath();
+            for (let i = 0; i < 8; i++) {
+                const r = i % 2 === 0 ? size : size * 0.22;
+                const a = (i * Math.PI) / 4;
+                if (i === 0) bgCtx.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+                else bgCtx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
             }
-
+            bgCtx.closePath();
+            bgCtx.fill();
             bgCtx.restore();
-            spawnBurst(x, y, 7, false);
-            playSparkleChime(true);
+
+            spawnDropletBurst(x, y, 6, false);
+            playChime(true);
             gentleVibrate(10);
         }
 
-        function spawnBurst(x, y, count = 6, isGrand = false) {
+        function spawnDropletBurst(x, y, count = 6, isGrand = false) {
             for (let i = 0; i < count; i++) {
                 const angle = Math.random() * Math.PI * 2;
-                const speed = (isGrand ? 2.5 : 0.8) + Math.random() * (isGrand ? 5.5 : 2.8);
+                const speed = (isGrand ? 2.2 : 0.7) + Math.random() * (isGrand ? 4.8 : 2.4);
                 particles.push({
                     x,
                     y,
                     vx: Math.cos(angle) * speed,
-                    vy: Math.sin(angle) * speed - (isGrand ? 1.2 : 0.2),
-                    size: 1.5 + Math.random() * (isGrand ? 3.5 : 2.2),
-                    color: CONFIG.colors[Math.floor(Math.random() * CONFIG.colors.length)],
-                    alpha: 1,
-                    decay: 0.018 + Math.random() * 0.022
+                    vy: Math.sin(angle) * speed - (isGrand ? 0.8 : 0.1),
+                    size: 1.4 + Math.random() * (isGrand ? 3.2 : 2.1),
+                    color: CONFIG.sparkleColors[Math.floor(Math.random() * CONFIG.sparkleColors.length)],
+                    alpha: 0.95,
+                    decay: 0.02 + Math.random() * 0.022
                 });
             }
         }
 
-        function animateParticles() {
+        function animateEffects() {
             pCtx.clearRect(0, 0, width, height);
 
+            // Slowly roll condensation drips down the glass & clear a tiny thin trail
+            for (let i = drips.length - 1; i >= 0; i--) {
+                const d = drips[i];
+                d.y += d.vy;
+                d.vy += 0.015;
+                d.life -= 0.004;
+
+                wipeCircle(d.x, d.y, d.r * 1.4);
+
+                if (d.y > height + 10 || d.life <= 0) {
+                    drips.splice(i, 1);
+                    continue;
+                }
+
+                pCtx.save();
+                pCtx.globalAlpha = d.life * 0.85;
+                pCtx.beginPath();
+                pCtx.arc(d.x, d.y, d.r, 0, Math.PI * 2);
+                pCtx.fillStyle = 'rgba(220, 240, 255, 0.75)';
+                pCtx.fill();
+                pCtx.beginPath();
+                pCtx.arc(d.x - d.r * 0.3, d.y - d.r * 0.3, d.r * 0.32, 0, Math.PI * 2);
+                pCtx.fillStyle = '#FFFFFF';
+                pCtx.fill();
+                pCtx.restore();
+            }
+
+            // Fading mist & golden sparkles
             for (let i = particles.length - 1; i >= 0; i--) {
                 const p = particles[i];
                 p.x += p.vx;
                 p.y += p.vy;
-                p.vy += 0.05;
+                p.vy += 0.045;
                 p.alpha -= p.decay;
 
                 if (p.alpha <= 0) {
@@ -608,7 +642,7 @@
                 pCtx.restore();
             }
 
-            requestAnimationFrame(animateParticles);
+            requestAnimationFrame(animateEffects);
         }
 
         function getPointerPos(e) {
@@ -630,8 +664,8 @@
             pointerDownPos = { ...pos };
             lastStampPos = { ...pos };
 
-            scratchCircle(pos.x, pos.y, CONFIG.scratchRadius * 0.7);
-            spawnBurst(pos.x, pos.y, 6, false);
+            wipeCircle(pos.x, pos.y, CONFIG.wipeRadius * 0.75);
+            spawnDropletBurst(pos.x, pos.y, 5, false);
             gentleVibrate(10);
         });
 
@@ -644,12 +678,12 @@
                 hasDraggedBeyondTap = true;
             }
 
-            scratchSegment(lastStampPos.x, lastStampPos.y, pos.x, pos.y);
-            spawnBurst(pos.x, pos.y, 2, false);
+            wipeSegment(lastStampPos.x, lastStampPos.y, pos.x, pos.y);
+            spawnDropletBurst(pos.x, pos.y, 2, false);
 
             const now = Date.now();
-            if (now - lastMoveSoundTime > 120) {
-                playSparkleChime(false);
+            if (now - lastMoveSoundTime > 130) {
+                playChime(false);
                 lastMoveSoundTime = now;
             }
 
@@ -660,7 +694,7 @@
                 const angle = Math.atan2(pos.y - lastStampPos.y, pos.x - lastStampPos.x);
 
                 if (messageComplete) {
-                    drawAbstractDesign(pos.x, pos.y, angle);
+                    drawGlowingDoodle(pos.x, pos.y, angle);
                 } else {
                     stampNextLetter(pos.x, pos.y, angle);
                 }
@@ -673,9 +707,9 @@
             const pos = getPointerPos(e);
 
             if (!hasDraggedBeyondTap) {
-                scratchCircle(pos.x, pos.y, CONFIG.scratchRadius);
+                wipeCircle(pos.x, pos.y, CONFIG.wipeRadius);
                 if (messageComplete) {
-                    drawAbstractDesign(pos.x, pos.y, Math.random() * Math.PI * 2);
+                    drawGlowingDoodle(pos.x, pos.y, Math.random() * Math.PI * 2);
                 } else {
                     stampNextLetter(pos.x, pos.y, 0);
                 }
@@ -698,7 +732,7 @@
         window.addEventListener('resize', resizeCanvases);
 
         resizeCanvases();
-        animateParticles();
+        animateEffects();
     </script>
 </body>
 </html>
