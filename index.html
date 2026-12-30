@@ -21,7 +21,7 @@
             width: 100%;
             height: 100%;
             overflow: hidden;
-            background-color: #070b14;
+            background: #0b1020;
             font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
             touch-action: none;
         }
@@ -35,10 +35,6 @@
             display: block;
             touch-action: none;
         }
-
-        #seasonCanvas { z-index: 1; }
-        #textCanvas { z-index: 2; pointer-events: none; }
-        #particleCanvas { z-index: 3; cursor: pointer; }
 
         .ui-layer {
             position: fixed;
@@ -75,19 +71,19 @@
             border-radius: 9999px;
             font-size: 13px;
             font-weight: 500;
-            background: rgba(12, 20, 36, 0.45);
+            background: rgba(15, 23, 42, 0.62);
             backdrop-filter: blur(12px);
             -webkit-backdrop-filter: blur(12px);
-            border: 1px solid rgba(255, 255, 255, 0.25);
-            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.28);
+            border: 1px solid rgba(255, 255, 255, 0.22);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.35);
             color: #f8fafc;
             cursor: pointer;
             transition: all 0.25s ease;
         }
 
         .glass-pill:hover {
-            background: rgba(24, 38, 64, 0.65);
-            border-color: rgba(255, 255, 255, 0.45);
+            background: rgba(30, 41, 59, 0.78);
+            border-color: rgba(255, 255, 255, 0.42);
             transform: translateY(-1px);
         }
 
@@ -99,9 +95,14 @@
             width: 8px;
             height: 8px;
             border-radius: 50%;
-            background: #93c5fd;
-            box-shadow: 0 0 8px rgba(147, 197, 253, 0.9);
+            background: #fcd34d;
+            box-shadow: 0 0 8px rgba(252, 211, 77, 0.9);
             transition: background 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        .status-dot.complete {
+            background: #34d399;
+            box-shadow: 0 0 10px rgba(52, 211, 153, 0.95);
         }
 
         @keyframes pulseSlow {
@@ -110,7 +111,7 @@
         }
 
         .hint-pulse {
-            animation: pulseSlow 2.6s ease-in-out infinite;
+            animation: pulseSlow 2.4s ease-in-out infinite;
             text-align: center;
             pointer-events: none;
             cursor: default;
@@ -119,29 +120,27 @@
 </head>
 <body>
 
-    <canvas id="seasonCanvas"></canvas>
-    <canvas id="textCanvas"></canvas>
-    <canvas id="particleCanvas"></canvas>
+    <canvas id="sceneCanvas"></canvas>
 
     <div class="ui-layer">
         <div class="top-row">
             <div class="glass-pill" style="cursor: default;">
                 <span id="statusDot" class="status-dot"></span>
-                <span id="progressText">Winter • 0%</span>
+                <span id="progressText">0% Revealed</span>
             </div>
 
-            <button id="resetBtn" class="glass-pill" type="button" aria-label="Reset">
+            <button id="resetBtn" class="glass-pill" type="button" aria-label="Replay">
                 <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                     <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
                     <path d="M3 3v5h5"/>
                 </svg>
-                <span>Restart</span>
+                <span>Replay</span>
             </button>
         </div>
 
         <div class="bottom-row">
             <div id="hintBadge" class="glass-pill hint-pulse">
-                Run your finger to travel through the seasons...
+                Move your finger — watch every pair of eyes follow you!
             </div>
         </div>
     </div>
@@ -150,77 +149,24 @@
         const CONFIG = {
             message: "HAPPY NEW YEAR 2027! ✨",
             letterSpacing: 34,
-            tapMoveThreshold: 12,
-            abstractSpacing: 32,
             vibrateMs: 12,
-            sparkleColors: [
-                "#FFFFFF", "#FDE68A", "#FCD34D", "#BAE6FD", "#FBCFE8"
-            ]
+            sparkleColors: ["#FDE68A", "#FCD34D", "#FFFFFF", "#BAE6FD", "#F9A8D4"]
         };
 
-        // Four rich seasonal landscapes (sky gradient, far hill, near hill, ambient element color)
-        const SEASONS = [
-            {
-                name: "Winter",
-                dot: "#93c5fd",
-                top: [10, 22, 48],
-                mid: [30, 58, 102],
-                bot: [110, 148, 194],
-                hillFar: [45, 76, 118],
-                hillNear: [22, 42, 74],
-                sunColor: [226, 240, 255],
-                sunY: 0.24,
-                elementColor: [240, 248, 255], // Snow
-                elementType: "snow"
-            },
-            {
-                name: "Spring",
-                dot: "#f9a8d4",
-                top: [42, 72, 128],
-                mid: [132, 158, 206],
-                bot: [244, 202, 220],
-                hillFar: [92, 142, 112],
-                hillNear: [52, 102, 72],
-                sunColor: [255, 246, 214],
-                sunY: 0.32,
-                elementColor: [251, 182, 206], // Cherry blossoms
-                elementType: "petal"
-            },
-            {
-                name: "Summer",
-                dot: "#fcd34d",
-                top: [24, 96, 168],
-                mid: [68, 156, 214],
-                bot: [252, 214, 128],
-                hillFar: [48, 128, 86],
-                hillNear: [28, 92, 58],
-                sunColor: [255, 232, 110],
-                sunY: 0.20,
-                elementColor: [254, 240, 138], // Warm sun motes / fireflies
-                elementType: "mote"
-            },
-            {
-                name: "Autumn",
-                dot: "#fb923c",
-                top: [54, 28, 62],
-                mid: [148, 68, 48],
-                bot: [238, 148, 72],
-                hillFar: [132, 62, 34],
-                hillNear: [78, 34, 22],
-                sunColor: [255, 198, 112],
-                sunY: 0.42,
-                elementColor: [249, 115, 22], // Autumn leaves
-                elementType: "leaf"
-            }
+        const SKIN_PALETTES = [
+            { base: "#F2C9AC", light: "#FDE3CE", shade: "#C99372", lip: "#C87D75" },
+            { base: "#E2AF8A", light: "#F4CEB0", shade: "#B37A55", lip: "#B56A61" },
+            { base: "#C68B63", light: "#DFA780", shade: "#945D3A", lip: "#9C564C" },
+            { base: "#9C6440", light: "#B87E58", shade: "#6E4124", lip: "#7D423A" },
+            { base: "#EBBFA0", light: "#FBE0CB", shade: "#BF8867", lip: "#C2756E" }
         ];
 
-        const seasonCanvas = document.getElementById('seasonCanvas');
-        const textCanvas = document.getElementById('textCanvas');
-        const particleCanvas = document.getElementById('particleCanvas');
+        const HAIR_COLORS = ["#1C1718", "#342219", "#5B3B25", "#2B303A", "#7A4F2C", "#422316"];
+        const IRIS_COLORS = ["#5C3A21", "#3B2818", "#4F6D4A", "#3B6285", "#7B542E", "#2C1E14"];
+        const SHIRT_COLORS = ["#2C4B7A", "#6D3B5E", "#2F6655", "#4D4073", "#8A5328", "#2B6275", "#7A3035"];
 
-        const sCtx = seasonCanvas.getContext('2d');
-        const tCtx = textCanvas.getContext('2d');
-        const pCtx = particleCanvas.getContext('2d');
+        const canvas = document.getElementById('sceneCanvas');
+        const ctx = canvas.getContext('2d');
 
         const progressText = document.getElementById('progressText');
         const hintBadge = document.getElementById('hintBadge');
@@ -234,19 +180,15 @@
         let height = window.innerHeight;
         let dpr = Math.min(window.devicePixelRatio || 1, 2);
 
-        let isDrawing = false;
-        let pointerDownPos = null;
+        let faces = [];
+        let revealedLetters = [];
+        let sparkles = [];
+
+        let pointer = { x: width / 2, y: height / 2 };
         let lastStampPos = null;
-        let hasDraggedBeyondTap = false;
+        let isDrawing = false;
         let charIndex = 0;
         let messageComplete = false;
-
-        let targetSeasonPos = 0;
-        let currentSeasonPos = 0;
-
-        let ambientItems = [];
-        let sparkles = [];
-        let timeTick = 0;
 
         // Web Audio API (synchronous first-touch unlock & chime)
         let audioCtx = null;
@@ -257,308 +199,420 @@
 
         function getAudioContext() {
             if (!audioCtx) {
-                const AudioContext = window.AudioContext || window.webkitAudioContext;
-                if (!AudioContext) return null;
-                audioCtx = new AudioContext();
+                const AC = window.AudioContext || window.webkitAudioContext;
+                if (!AC) return null;
+                audioCtx = new AC();
             }
             return audioCtx;
         }
 
-        function unlockAndPlay(isGrand = false) {
+        function playChime(isGrand = false) {
             try {
-                const ctx = getAudioContext();
-                if (!ctx) return;
-                if (ctx.state === 'suspended') ctx.resume();
+                const ac = getAudioContext();
+                if (!ac) return;
+                if (ac.state === 'suspended') ac.resume();
 
                 if (!audioUnlocked) {
-                    const buffer = ctx.createBuffer(1, 1, 22050);
-                    const source = ctx.createBufferSource();
-                    source.buffer = buffer;
-                    source.connect(ctx.destination);
-                    if (source.start) source.start(0);
+                    const buf = ac.createBuffer(1, 1, 22050);
+                    const src = ac.createBufferSource();
+                    src.buffer = buf;
+                    src.connect(ac.destination);
+                    if (src.start) src.start(0);
                     audioUnlocked = true;
                 }
 
-                const now = ctx.currentTime;
+                const now = ac.currentTime;
                 const baseFreq = isGrand
-                    ? pentatonicNotes[Math.floor(Math.random() * pentatonicNotes.length)] * 1.25
+                    ? 1046.50
                     : pentatonicNotes[noteIndex % pentatonicNotes.length];
                 noteIndex++;
 
-                const osc = ctx.createOscillator();
-                const gain = ctx.createGain();
+                const osc = ac.createOscillator();
+                const gain = ac.createGain();
                 osc.type = isGrand ? 'triangle' : 'sine';
                 osc.frequency.setValueAtTime(baseFreq, now);
-                osc.frequency.exponentialRampToValueAtTime(baseFreq * 1.03, now + 0.22);
+                osc.frequency.exponentialRampToValueAtTime(baseFreq * 1.03, now + 0.18);
 
                 gain.gain.setValueAtTime(0.001, now);
-                gain.gain.exponentialRampToValueAtTime(isGrand ? 0.14 : 0.09, now + 0.025);
-                gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.45);
+                gain.gain.exponentialRampToValueAtTime(isGrand ? 0.14 : 0.08, now + 0.02);
+                gain.gain.exponentialRampToValueAtTime(0.0001, now + (isGrand ? 0.55 : 0.35));
 
                 osc.connect(gain);
-                gain.connect(ctx.destination);
+                gain.connect(ac.destination);
                 osc.start(now);
-                osc.stop(now + 0.48);
+                osc.stop(now + (isGrand ? 0.6 : 0.38));
             } catch (err) {}
         }
 
-        function playChime(isGrand = false) {
-            unlockAndPlay(isGrand);
-        }
-
-        particleCanvas.addEventListener('touchstart', () => {
-            unlockAndPlay(false);
-            lastMoveSoundTime = Date.now();
-        }, { passive: true });
-
-        particleCanvas.addEventListener('mousedown', () => {
-            unlockAndPlay(false);
-            lastMoveSoundTime = Date.now();
-        });
-
-        function gentleVibrate(duration = CONFIG.vibrateMs) {
+        function gentleVibrate(ms = CONFIG.vibrateMs) {
             if (navigator.vibrate) {
-                try { navigator.vibrate(duration); } catch (err) {}
+                try { navigator.vibrate(ms); } catch (err) {}
             }
         }
 
-        function lerp(a, b, t) {
-            return a + (b - a) * t;
-        }
+        function buildFacesGrid() {
+            faces = [];
+            const cellSize = Math.max(96, Math.min(132, width / 3.8));
+            const cols = Math.max(3, Math.floor(width / cellSize));
+            const rows = Math.max(4, Math.floor((height - 40) / cellSize));
 
-        function lerpColor(c1, c2, t, alpha = 1) {
-            const r = Math.round(lerp(c1[0], c2[0], t));
-            const g = Math.round(lerp(c1[1], c2[1], t));
-            const b = Math.round(lerp(c1[2], c2[2], t));
-            return `rgba(${r}, ${g}, ${b}, ${alpha})`;
-        }
+            const spacingX = width / cols;
+            const spacingY = height / rows;
 
-        function initAmbient() {
-            ambientItems = [];
-            const count = Math.max(45, Math.floor((width * height) / 14000));
-            for (let i = 0; i < count; i++) {
-                ambientItems.push({
-                    x: Math.random() * width,
-                    y: Math.random() * height,
-                    r: 2 + Math.random() * 4.2,
-                    vx: (Math.random() - 0.5) * 0.9,
-                    vy: 0.45 + Math.random() * 1.15,
-                    sway: Math.random() * Math.PI * 2,
-                    swaySpeed: 0.015 + Math.random() * 0.025,
-                    rot: Math.random() * Math.PI * 2,
-                    rotSpeed: (Math.random() - 0.5) * 0.04,
-                    alpha: 0.45 + Math.random() * 0.45
-                });
-            }
-        }
+            for (let r = 0; r < rows; r++) {
+                for (let c = 0; c < cols; c++) {
+                    const cx = c * spacingX + spacingX / 2;
+                    const cy = r * spacingY + spacingY / 2;
+                    const radius = Math.min(spacingX, spacingY) * 0.36;
 
-        function drawHillLayer(yBase, amp, freq, phase, color) {
-            sCtx.beginPath();
-            sCtx.moveTo(0, height);
-            for (let x = 0; x <= width; x += 24) {
-                const y = yBase + Math.sin(x * freq + phase) * amp + Math.cos(x * freq * 0.5) * (amp * 0.45);
-                sCtx.lineTo(x, y);
-            }
-            sCtx.lineTo(width, height);
-            sCtx.closePath();
-            sCtx.fillStyle = color;
-            sCtx.fill();
-        }
-
-        function renderSeasonScene(pos) {
-            const maxIdx = SEASONS.length - 1;
-            const clamped = Math.max(0, Math.min(maxIdx, pos));
-            const i1 = Math.floor(clamped);
-            const i2 = Math.min(maxIdx, i1 + 1);
-            const t = clamped - i1;
-
-            const s1 = SEASONS[i1];
-            const s2 = SEASONS[i2];
-
-            // 1. Sky gradient
-            const grad = sCtx.createLinearGradient(0, 0, 0, height);
-            grad.addColorStop(0, lerpColor(s1.top, s2.top, t, 1));
-            grad.addColorStop(0.58, lerpColor(s1.mid, s2.mid, t, 1));
-            grad.addColorStop(1, lerpColor(s1.bot, s2.bot, t, 1));
-            sCtx.fillStyle = grad;
-            sCtx.fillRect(0, 0, width, height);
-
-            // 2. Soft sun / moon orb
-            const orbX = width * (0.28 + 0.44 * (clamped / maxIdx));
-            const orbY = height * lerp(s1.sunY, s2.sunY, t);
-            const orbR = Math.min(width, height) * 0.14;
-            const sunGlow = sCtx.createRadialGradient(orbX, orbY, orbR * 0.15, orbX, orbY, orbR * 2.2);
-            sunGlow.addColorStop(0, lerpColor(s1.sunColor, s2.sunColor, t, 0.95));
-            sunGlow.addColorStop(0.35, lerpColor(s1.sunColor, s2.sunColor, t, 0.35));
-            sunGlow.addColorStop(1, 'rgba(255, 255, 255, 0)');
-            sCtx.fillStyle = sunGlow;
-            sCtx.beginPath();
-            sCtx.arc(orbX, orbY, orbR * 2.2, 0, Math.PI * 2);
-            sCtx.fill();
-
-            // 3. Layered rolling horizon hills
-            drawHillLayer(height * 0.72, 34, 0.0045, 0.8 + clamped * 0.25, lerpColor(s1.hillFar, s2.hillFar, t, 1));
-            drawHillLayer(height * 0.83, 28, 0.0062, 2.4 + clamped * 0.4, lerpColor(s1.hillNear, s2.hillNear, t, 1));
-
-            // 4. Ambient seasonal elements (snow -> blossoms -> glowing motes -> autumn leaves)
-            const activeSeason = SEASONS[Math.round(clamped)];
-            const elemColor = lerpColor(s1.elementColor, s2.elementColor, t, 1);
-
-            for (let i = 0; i < ambientItems.length; i++) {
-                const it = ambientItems[i];
-                it.sway += it.swaySpeed;
-                it.rot += it.rotSpeed;
-                it.x += it.vx + Math.sin(it.sway) * 0.45;
-                it.y += activeSeason.elementType === 'mote' ? -it.vy * 0.35 : it.vy;
-
-                if (it.y > height + 16) { it.y = -12; it.x = Math.random() * width; }
-                if (it.y < -16) { it.y = height + 12; it.x = Math.random() * width; }
-                if (it.x > width + 16) it.x = -12;
-                if (it.x < -16) it.x = width + 12;
-
-                sCtx.save();
-                sCtx.globalAlpha = it.alpha;
-                sCtx.translate(it.x, it.y);
-                sCtx.rotate(it.rot);
-                sCtx.fillStyle = elemColor;
-
-                if (activeSeason.elementType === 'snow' || activeSeason.elementType === 'mote') {
-                    sCtx.beginPath();
-                    sCtx.arc(0, 0, it.r * 0.75, 0, Math.PI * 2);
-                    sCtx.fill();
-                } else if (activeSeason.elementType === 'petal') {
-                    sCtx.beginPath();
-                    sCtx.ellipse(0, 0, it.r * 1.15, it.r * 0.55, 0, 0, Math.PI * 2);
-                    sCtx.fill();
-                } else {
-                    // Autumn leaf shape
-                    sCtx.beginPath();
-                    sCtx.moveTo(0, -it.r * 1.2);
-                    sCtx.quadraticCurveTo(it.r * 1.2, 0, 0, it.r * 1.2);
-                    sCtx.quadraticCurveTo(-it.r * 1.2, 0, 0, -it.r * 1.2);
-                    sCtx.fill();
+                    faces.push({
+                        x: cx,
+                        y: cy,
+                        r: radius,
+                        skin: SKIN_PALETTES[Math.floor(Math.random() * SKIN_PALETTES.length)],
+                        hair: HAIR_COLORS[Math.floor(Math.random() * HAIR_COLORS.length)],
+                        iris: IRIS_COLORS[Math.floor(Math.random() * IRIS_COLORS.length)],
+                        shirt: SHIRT_COLORS[Math.floor(Math.random() * SHIRT_COLORS.length)],
+                        hairStyle: Math.floor(Math.random() * 3), // 0: parted short, 1: soft wavy, 2: shoulder bob
+                        hasGlasses: Math.random() < 0.25
+                    });
                 }
-                sCtx.restore();
             }
         }
 
-        function resizeCanvases() {
+        function resize() {
             width = window.innerWidth;
             height = window.innerHeight;
             dpr = Math.min(window.devicePixelRatio || 1, 2);
 
-            [seasonCanvas, textCanvas, particleCanvas].forEach(c => {
-                c.width = width * dpr;
-                c.height = height * dpr;
-                c.style.width = `${width}px`;
-                c.style.height = `${height}px`;
-            });
+            canvas.width = width * dpr;
+            canvas.height = height * dpr;
+            canvas.style.width = `${width}px`;
+            canvas.style.height = `${height}px`;
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-            sCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
-            tCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
-            pCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
-
-            initScene();
+            pointer.x = width / 2;
+            pointer.y = height / 2;
+            buildFacesGrid();
         }
 
-        function initScene() {
-            charIndex = 0;
-            noteIndex = 0;
-            messageComplete = false;
-            isDrawing = false;
-            pointerDownPos = null;
-            lastStampPos = null;
-            hasDraggedBeyondTap = false;
-            sparkles = [];
-            targetSeasonPos = 0;
-            currentSeasonPos = 0;
+        function drawAlmondEye(ex, eyeY, eyeW, eyeH, faceX, faceY, irisColor, skinShade) {
+            ctx.save();
 
-            tCtx.clearRect(0, 0, width, height);
-            initAmbient();
-            renderSeasonScene(0);
-            updateUI();
+            // Upper eyelid crease shadow
+            ctx.beginPath();
+            ctx.moveTo(ex - eyeW * 1.05, eyeY - eyeH * 0.35);
+            ctx.quadraticCurveTo(ex, eyeY - eyeH * 1.75, ex + eyeW * 1.05, eyeY - eyeH * 0.35);
+            ctx.strokeStyle = skinShade;
+            ctx.globalAlpha = 0.45;
+            ctx.lineWidth = 1.4;
+            ctx.stroke();
+            ctx.globalAlpha = 1;
+
+            // Define almond eyelid clipping path
+            ctx.beginPath();
+            ctx.moveTo(ex - eyeW, eyeY);
+            ctx.quadraticCurveTo(ex, eyeY - eyeH * 1.35, ex + eyeW, eyeY);
+            ctx.quadraticCurveTo(ex, eyeY + eyeH * 1.15, ex - eyeW, eyeY);
+            ctx.closePath();
+
+            // Softly shaded sclera (eye white)
+            const scleraGrad = ctx.createRadialGradient(ex, eyeY, eyeH * 0.1, ex, eyeY, eyeW);
+            scleraGrad.addColorStop(0, '#FFFFFF');
+            scleraGrad.addColorStop(0.78, '#F1F5F9');
+            scleraGrad.addColorStop(1, '#CBD5E1');
+            ctx.fillStyle = scleraGrad;
+            ctx.fill();
+
+            // Clip iris & pupil INSIDE the eyelid shape
+            ctx.save();
+            ctx.clip();
+
+            const dx = pointer.x - (faceX + ex);
+            const dy = pointer.y - (faceY + eyeY);
+            const angle = Math.atan2(dy, dx);
+            const dist = Math.hypot(dx, dy);
+
+            const maxShiftX = eyeW * 0.38;
+            const maxShiftY = eyeH * 0.32;
+            const shiftFactor = Math.min(1, dist / 90);
+            const px = ex + Math.cos(angle) * maxShiftX * shiftFactor;
+            const py = eyeY + Math.sin(angle) * maxShiftY * shiftFactor;
+
+            const irisR = eyeH * 0.88;
+            const irisGrad = ctx.createRadialGradient(px, py, irisR * 0.25, px, py, irisR);
+            irisGrad.addColorStop(0, irisColor);
+            irisGrad.addColorStop(0.72, irisColor);
+            irisGrad.addColorStop(1, '#0F172A');
+
+            ctx.beginPath();
+            ctx.arc(px, py, irisR, 0, Math.PI * 2);
+            ctx.fillStyle = irisGrad;
+            ctx.fill();
+
+            // Pupil
+            const pupilR = irisR * 0.48;
+            ctx.beginPath();
+            ctx.arc(px, py, pupilR, 0, Math.PI * 2);
+            ctx.fillStyle = '#090D16';
+            ctx.fill();
+
+            // Realistic corneal glint
+            ctx.beginPath();
+            ctx.arc(px - irisR * 0.32, py - irisR * 0.32, irisR * 0.24, 0, Math.PI * 2);
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.92)';
+            ctx.fill();
+
+            ctx.restore(); // end clip
+
+            // Upper lash line (darker & slightly thicker for realism)
+            ctx.beginPath();
+            ctx.moveTo(ex - eyeW * 1.04, eyeY + eyeH * 0.05);
+            ctx.quadraticCurveTo(ex, eyeY - eyeH * 1.4, ex + eyeW * 1.04, eyeY + eyeH * 0.05);
+            ctx.strokeStyle = 'rgba(24, 18, 18, 0.85)';
+            ctx.lineWidth = 2.1;
+            ctx.lineCap = 'round';
+            ctx.stroke();
+
+            // Subtle lower rim
+            ctx.beginPath();
+            ctx.moveTo(ex - eyeW * 0.88, eyeY + eyeH * 0.08);
+            ctx.quadraticCurveTo(ex, eyeY + eyeH * 1.15, ex + eyeW * 0.88, eyeY + eyeH * 0.08);
+            ctx.strokeStyle = 'rgba(80, 50, 45, 0.32)';
+            ctx.lineWidth = 1;
+            ctx.stroke();
+
+            ctx.restore();
+        }
+
+        function drawFace(f) {
+            const { x, y, r, skin, hair, iris, shirt, hairStyle, hasGlasses } = f;
+
+            ctx.save();
+            ctx.translate(x, y);
+
+            // Soft circular portrait vignette aura
+            const aura = ctx.createRadialGradient(0, 0, r * 0.4, 0, 0, r * 1.25);
+            aura.addColorStop(0, 'rgba(255, 255, 255, 0.08)');
+            aura.addColorStop(1, 'rgba(255, 255, 255, 0)');
+            ctx.fillStyle = aura;
+            ctx.beginPath();
+            ctx.arc(0, 0, r * 1.25, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Back hair for shoulder bob
+            if (hairStyle === 2) {
+                ctx.beginPath();
+                ctx.arc(0, -r * 0.08, r * 0.94, Math.PI * 0.88, Math.PI * 2.12);
+                ctx.lineTo(r * 0.9, r * 0.72);
+                ctx.quadraticCurveTo(0, r * 0.82, -r * 0.9, r * 0.72);
+                ctx.closePath();
+                ctx.fillStyle = hair;
+                ctx.fill();
+            }
+
+            // Neck & shoulders with shading
+            ctx.beginPath();
+            ctx.arc(0, r * 1.08, r * 0.72, Math.PI, 0, false);
+            ctx.fillStyle = shirt;
+            ctx.fill();
+
+            ctx.fillStyle = skin.shade;
+            ctx.fillRect(-r * 0.22, r * 0.56, r * 0.44, r * 0.34);
+
+            // Ears
+            [-r * 0.71, r * 0.71].forEach(earX => {
+                ctx.beginPath();
+                ctx.ellipse(earX, r * 0.04, r * 0.13, r * 0.24, 0, 0, Math.PI * 2);
+                ctx.fillStyle = skin.base;
+                ctx.fill();
+                ctx.beginPath();
+                ctx.ellipse(earX, r * 0.04, r * 0.06, r * 0.13, 0, 0, Math.PI * 2);
+                ctx.fillStyle = skin.shade;
+                ctx.globalAlpha = 0.35;
+                ctx.fill();
+                ctx.globalAlpha = 1;
+            });
+
+            // Head shape with 3D-like radial skin gradient
+            const headGrad = ctx.createRadialGradient(-r * 0.18, -r * 0.22, r * 0.1, 0, 0, r * 0.96);
+            headGrad.addColorStop(0, skin.light);
+            headGrad.addColorStop(0.58, skin.base);
+            headGrad.addColorStop(1, skin.shade);
+
+            ctx.beginPath();
+            ctx.moveTo(0, -r * 0.88);
+            ctx.bezierCurveTo(r * 0.74, -r * 0.88, r * 0.82, -r * 0.1, r * 0.66, r * 0.42);
+            ctx.quadraticCurveTo(0, r * 1.02, -r * 0.66, r * 0.42);
+            ctx.bezierCurveTo(-r * 0.82, -r * 0.1, -r * 0.74, -r * 0.88, 0, -r * 0.88);
+            ctx.closePath();
+            ctx.fillStyle = headGrad;
+            ctx.fill();
+
+            // Subtle jaw shadow under chin
+            ctx.beginPath();
+            ctx.ellipse(0, r * 0.72, r * 0.32, r * 0.12, 0, 0, Math.PI * 2);
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.14)';
+            ctx.fill();
+
+            // Soft cheek warmth
+            ctx.fillStyle = 'rgba(220, 100, 100, 0.13)';
+            ctx.beginPath();
+            ctx.ellipse(-r * 0.38, r * 0.16, r * 0.19, r * 0.12, 0, 0, Math.PI * 2);
+            ctx.ellipse(r * 0.38, r * 0.16, r * 0.19, r * 0.12, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Nose bridge highlight & soft tip shadow
+            ctx.beginPath();
+            ctx.moveTo(0, -r * 0.08);
+            ctx.lineTo(0, r * 0.24);
+            ctx.strokeStyle = skin.light;
+            ctx.lineWidth = r * 0.09;
+            ctx.lineCap = 'round';
+            ctx.globalAlpha = 0.55;
+            ctx.stroke();
+            ctx.globalAlpha = 1;
+
+            ctx.beginPath();
+            ctx.ellipse(0, r * 0.28, r * 0.15, r * 0.06, 0, 0, Math.PI * 2);
+            ctx.fillStyle = skin.shade;
+            ctx.globalAlpha = 0.42;
+            ctx.fill();
+            ctx.globalAlpha = 1;
+
+            // Realistic almond eyes with clipped tracking irises
+            const eyeOffsetX = r * 0.31;
+            const eyeY = -r * 0.06;
+            const eyeW = r * 0.21;
+            const eyeH = r * 0.12;
+
+            drawAlmondEye(-eyeOffsetX, eyeY, eyeW, eyeH, x, y, iris, skin.shade);
+            drawAlmondEye(eyeOffsetX, eyeY, eyeW, eyeH, x, y, iris, skin.shade);
+
+            // Shaped eyebrows
+            ctx.strokeStyle = hair;
+            ctx.lineWidth = r * 0.075;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(-eyeOffsetX - eyeW * 0.9, eyeY - eyeH * 1.9);
+            ctx.quadraticCurveTo(-eyeOffsetX, eyeY - eyeH * 2.55, -eyeOffsetX + eyeW * 0.85, eyeY - eyeH * 1.8);
+            ctx.stroke();
+
+            ctx.beginPath();
+            ctx.moveTo(eyeOffsetX - eyeW * 0.85, eyeY - eyeH * 1.8);
+            ctx.quadraticCurveTo(eyeOffsetX, eyeY - eyeH * 2.55, eyeOffsetX + eyeW * 0.9, eyeY - eyeH * 1.9);
+            ctx.stroke();
+
+            // Shaded lips with gentle smile
+            ctx.beginPath();
+            ctx.moveTo(-r * 0.24, r * 0.48);
+            ctx.quadraticCurveTo(0, r * 0.40, r * 0.24, r * 0.48);
+            ctx.quadraticCurveTo(0, r * 0.62, -r * 0.24, r * 0.48);
+            ctx.fillStyle = skin.lip;
+            ctx.fill();
+
+            ctx.beginPath();
+            ctx.moveTo(-r * 0.23, r * 0.48);
+            ctx.quadraticCurveTo(0, r * 0.54, r * 0.23, r * 0.48);
+            ctx.strokeStyle = 'rgba(60, 20, 20, 0.48)';
+            ctx.lineWidth = 1.2;
+            ctx.stroke();
+
+            // Top hair volume with subtle sheen
+            ctx.fillStyle = hair;
+            if (hairStyle === 0) {
+                ctx.beginPath();
+                ctx.arc(0, -r * 0.26, r * 0.78, Math.PI * 0.94, Math.PI * 2.06);
+                ctx.quadraticCurveTo(r * 0.15, -r * 0.62, -r * 0.76, -r * 0.2);
+                ctx.fill();
+            } else if (hairStyle === 1) {
+                for (let a = Math.PI * 0.92; a <= Math.PI * 2.08; a += Math.PI / 6) {
+                    ctx.beginPath();
+                    ctx.arc(Math.cos(a) * r * 0.58, -r * 0.34 + Math.sin(a) * r * 0.44, r * 0.34, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            } else {
+                ctx.beginPath();
+                ctx.arc(0, -r * 0.28, r * 0.81, Math.PI * 0.95, Math.PI * 2.05);
+                ctx.fill();
+            }
+
+            // Optional thin metal glasses
+            if (hasGlasses) {
+                ctx.strokeStyle = 'rgba(226, 232, 240, 0.75)';
+                ctx.lineWidth = 1.6;
+                ctx.beginPath();
+                ctx.ellipse(-eyeOffsetX, eyeY, eyeW * 1.22, eyeH * 1.85, 0, 0, Math.PI * 2);
+                ctx.stroke();
+                ctx.beginPath();
+                ctx.ellipse(eyeOffsetX, eyeY, eyeW * 1.22, eyeH * 1.85, 0, 0, Math.PI * 2);
+                ctx.stroke();
+                ctx.beginPath();
+                ctx.moveTo(-eyeOffsetX + eyeW * 1.22, eyeY);
+                ctx.lineTo(eyeOffsetX - eyeW * 1.22, eyeY);
+                ctx.stroke();
+            }
+
+            ctx.restore();
+        }
+
+        function spawnBurst(x, y, count = 8, isGrand = false) {
+            for (let i = 0; i < count; i++) {
+                const angle = Math.random() * Math.PI * 2;
+                const speed = (isGrand ? 2.2 : 0.9) + Math.random() * (isGrand ? 4.8 : 2.6);
+                sparkles.push({
+                    x,
+                    y,
+                    vx: Math.cos(angle) * speed,
+                    vy: Math.sin(angle) * speed - (isGrand ? 1 : 0.2),
+                    size: 1.8 + Math.random() * (isGrand ? 3.5 : 2.2),
+                    color: CONFIG.sparkleColors[Math.floor(Math.random() * CONFIG.sparkleColors.length)],
+                    alpha: 1,
+                    decay: 0.018 + Math.random() * 0.022
+                });
+            }
         }
 
         function updateUI() {
-            const seasonIdx = Math.min(SEASONS.length - 1, Math.round(targetSeasonPos));
-            const season = SEASONS[seasonIdx];
-
-            statusDot.style.background = season.dot;
-            statusDot.style.boxShadow = `0 0 10px ${season.dot}`;
-
             if (messageComplete) {
-                progressText.textContent = `${season.name} • Wish Revealed! ✨`;
-                hintBadge.textContent = "Keep moving your finger to cycle through all 4 seasons! ✨";
+                progressText.textContent = "Happy New Year 2027! ✨";
+                statusDot.className = "status-dot complete";
+                hintBadge.textContent = "Keep moving your finger — every pair of eyes still follows you! 👀";
                 return;
             }
 
-            const revealedNonSpace = chars
-                .slice(0, charIndex)
-                .filter(c => c.trim().length > 0).length;
-            const pct = Math.min(100, Math.round((revealedNonSpace / nonSpaceTotal) * 100));
-
-            progressText.textContent = `${season.name} • ${pct}%`;
-
-            if (charIndex === 0) {
-                hintBadge.textContent = "Run your finger to travel through the seasons...";
-            } else {
-                const remaining = nonSpaceTotal - revealedNonSpace;
-                hintBadge.textContent = `${remaining} letter${remaining === 1 ? '' : 's'} left — seasons are changing!`;
-            }
+            const revealed = chars.slice(0, charIndex).filter(c => c.trim().length > 0).length;
+            const pct = Math.min(100, Math.round((revealed / nonSpaceTotal) * 100));
+            progressText.textContent = `${pct}% Revealed`;
+            statusDot.className = "status-dot";
         }
 
         function stampNextLetter(x, y, angle = 0) {
-            if (charIndex >= chars.length) {
-                messageComplete = true;
-                targetSeasonPos = (targetSeasonPos + 0.16) % (SEASONS.length - 0.01);
-                updateUI();
-                drawSparkleStar(x, y, angle);
-                return;
-            }
-
+            if (charIndex >= chars.length) return;
             const ch = chars[charIndex];
             charIndex++;
 
-            // Progress smoothly from Winter (0) -> Spring (1) -> Summer (2) -> Autumn (3)
-            targetSeasonPos = (charIndex / chars.length) * (SEASONS.length - 1);
-
             if (ch.trim().length > 0) {
-                tCtx.save();
-                tCtx.translate(x, y);
-
                 let readableAngle = angle;
                 if (readableAngle > Math.PI / 2 || readableAngle < -Math.PI / 2) {
                     readableAngle += Math.PI;
                 }
-                tCtx.rotate(readableAngle);
-
-                const isEmoji = /[\u2700-\u27BF]|[\uE000-\uF8FF]|\u200D|[\uD83C-\uDBFF\uDC00-\uDFFF]/.test(ch);
-                tCtx.font = isEmoji
-                    ? '28px sans-serif'
-                    : '900 32px "Cinzel", Georgia, serif';
-                tCtx.textAlign = 'center';
-                tCtx.textBaseline = 'middle';
-
-                tCtx.shadowColor = 'rgba(0, 0, 0, 0.55)';
-                tCtx.shadowBlur = 12;
-                tCtx.fillStyle = '#FFE596';
-                tCtx.fillText(ch, 0, 0);
-
-                tCtx.shadowColor = '#FFD700';
-                tCtx.shadowBlur = 8;
-                tCtx.fillStyle = '#FFFFFF';
-                tCtx.fillText(ch, 0, 0);
-
-                tCtx.restore();
+                revealedLetters.push({
+                    ch,
+                    x,
+                    y,
+                    angle: readableAngle,
+                    scale: 0.2
+                });
             }
 
             if (charIndex >= chars.length) {
                 messageComplete = true;
-                spawnBurst(x, y, 28, true);
+                spawnBurst(x, y, 32, true);
                 playChime(true);
-                gentleVibrate(55);
+                gentleVibrate(60);
             } else {
-                spawnBurst(x, y, 7, false);
+                spawnBurst(x, y, 6, false);
                 playChime(false);
                 gentleVibrate(CONFIG.vibrateMs);
             }
@@ -566,61 +620,66 @@
             updateUI();
         }
 
-        function drawSparkleStar(x, y, angle = 0) {
-            const color = Math.random() > 0.4 ? '#FFE596' : '#FFFFFF';
-            const size = 11 + Math.random() * 14;
-
-            tCtx.save();
-            tCtx.translate(x, y);
-            tCtx.rotate(angle + Math.random() * Math.PI);
-            tCtx.shadowColor = color;
-            tCtx.shadowBlur = 16;
-            tCtx.fillStyle = color;
-
-            tCtx.beginPath();
-            for (let i = 0; i < 8; i++) {
-                const r = i % 2 === 0 ? size : size * 0.22;
-                const a = (i * Math.PI) / 4;
-                if (i === 0) tCtx.moveTo(Math.cos(a) * r, Math.sin(a) * r);
-                else tCtx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
-            }
-            tCtx.closePath();
-            tCtx.fill();
-            tCtx.restore();
-
-            spawnBurst(x, y, 6, false);
-            playChime(true);
-            gentleVibrate(10);
-        }
-
-        function spawnBurst(x, y, count = 6, isGrand = false) {
-            for (let i = 0; i < count; i++) {
-                const angle = Math.random() * Math.PI * 2;
-                const speed = (isGrand ? 2.2 : 0.7) + Math.random() * (isGrand ? 4.8 : 2.4);
-                sparkles.push({
-                    x,
-                    y,
-                    vx: Math.cos(angle) * speed,
-                    vy: Math.sin(angle) * speed - (isGrand ? 0.8 : 0.1),
-                    size: 1.5 + Math.random() * (isGrand ? 3.2 : 2.2),
-                    color: CONFIG.sparkleColors[Math.floor(Math.random() * CONFIG.sparkleColors.length)],
-                    alpha: 1,
-                    decay: 0.02 + Math.random() * 0.022
-                });
-            }
+        function initGame() {
+            revealedLetters = [];
+            sparkles = [];
+            charIndex = 0;
+            noteIndex = 0;
+            messageComplete = false;
+            isDrawing = false;
+            lastStampPos = null;
+            buildFacesGrid();
+            updateUI();
         }
 
         function animate() {
-            timeTick += 1;
-            currentSeasonPos += (targetSeasonPos - currentSeasonPos) * 0.06;
-            renderSeasonScene(currentSeasonPos);
+            ctx.clearRect(0, 0, width, height);
 
-            pCtx.clearRect(0, 0, width, height);
+            const bg = ctx.createRadialGradient(width / 2, height / 2, 20, width / 2, height / 2, Math.max(width, height));
+            bg.addColorStop(0, '#182138');
+            bg.addColorStop(1, '#070b14');
+            ctx.fillStyle = bg;
+            ctx.fillRect(0, 0, width, height);
+
+            for (let i = 0; i < faces.length; i++) {
+                drawFace(faces[i]);
+            }
+
+            const fontSize = Math.min(36, Math.max(26, width / 12.5));
+            for (let i = 0; i < revealedLetters.length; i++) {
+                const l = revealedLetters[i];
+                l.scale += (1 - l.scale) * 0.18;
+
+                ctx.save();
+                ctx.translate(l.x, l.y);
+                ctx.rotate(l.angle);
+                ctx.scale(l.scale, l.scale);
+
+                const isEmoji = /[\u2700-\u27BF]|[\uE000-\uF8FF]|\u200D|[\uD83C-\uDBFF\uDC00-\uDFFF]/.test(l.ch);
+                ctx.font = isEmoji
+                    ? `${fontSize * 0.9}px sans-serif`
+                    : `900 ${fontSize}px "Cinzel", Georgia, serif`;
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+
+                ctx.shadowColor = 'rgba(0, 0, 0, 0.85)';
+                ctx.shadowBlur = 12;
+                ctx.fillStyle = '#FCD34D';
+                ctx.fillText(l.ch, 0, 0);
+
+                ctx.shadowColor = '#FFD700';
+                ctx.shadowBlur = 10;
+                ctx.fillStyle = '#FFFFFF';
+                ctx.fillText(l.ch, 0, 0);
+
+                ctx.restore();
+            }
+
             for (let i = sparkles.length - 1; i >= 0; i--) {
                 const p = sparkles[i];
                 p.x += p.vx;
                 p.y += p.vy;
-                p.vy += 0.045;
+                p.vy += 0.05;
                 p.alpha -= p.decay;
 
                 if (p.alpha <= 0) {
@@ -628,102 +687,81 @@
                     continue;
                 }
 
-                pCtx.save();
-                pCtx.globalAlpha = p.alpha;
-                pCtx.fillStyle = p.color;
-                pCtx.shadowColor = p.color;
-                pCtx.shadowBlur = 8;
-                pCtx.beginPath();
-                pCtx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
-                pCtx.fill();
-                pCtx.restore();
+                ctx.save();
+                ctx.globalAlpha = p.alpha;
+                ctx.fillStyle = p.color;
+                ctx.shadowColor = p.color;
+                ctx.shadowBlur = 8;
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
             }
 
             requestAnimationFrame(animate);
         }
 
         function getPointerPos(e) {
-            const rect = particleCanvas.getBoundingClientRect();
+            const rect = canvas.getBoundingClientRect();
             return { x: e.clientX - rect.left, y: e.clientY - rect.top };
         }
 
-        particleCanvas.addEventListener('pointerdown', (e) => {
-            if (particleCanvas.setPointerCapture) {
-                try { particleCanvas.setPointerCapture(e.pointerId); } catch (err) {}
-            }
+        canvas.addEventListener('pointerdown', (e) => {
             const pos = getPointerPos(e);
+            pointer.x = pos.x;
+            pointer.y = pos.y;
             isDrawing = true;
-            hasDraggedBeyondTap = false;
-            pointerDownPos = { ...pos };
             lastStampPos = { ...pos };
-
-            spawnBurst(pos.x, pos.y, 5, false);
+            playChime(false);
+            spawnBurst(pos.x, pos.y, 4, false);
             gentleVibrate(10);
         });
 
-        particleCanvas.addEventListener('pointermove', (e) => {
-            if (!isDrawing || !pointerDownPos || !lastStampPos) return;
+        canvas.addEventListener('pointermove', (e) => {
             const pos = getPointerPos(e);
+            pointer.x = pos.x;
+            pointer.y = pos.y;
 
-            if (Math.hypot(pos.x - pointerDownPos.x, pos.y - pointerDownPos.y) > CONFIG.tapMoveThreshold) {
-                hasDraggedBeyondTap = true;
-            }
-
-            spawnBurst(pos.x, pos.y, 2, false);
+            if (!isDrawing) return;
 
             const now = Date.now();
-            if (now - lastMoveSoundTime > 130) {
+            if (!messageComplete && now - lastMoveSoundTime > 130) {
                 playChime(false);
                 lastMoveSoundTime = now;
             }
 
-            const dist = Math.hypot(pos.x - lastStampPos.x, pos.y - lastStampPos.y);
-            const spacing = messageComplete ? CONFIG.abstractSpacing : CONFIG.letterSpacing;
-
-            if (dist >= spacing) {
-                const angle = Math.atan2(pos.y - lastStampPos.y, pos.x - lastStampPos.x);
-                if (messageComplete) {
-                    drawSparkleStar(pos.x, pos.y, angle);
-                    targetSeasonPos = (targetSeasonPos + 0.18) % (SEASONS.length - 0.01);
-                    updateUI();
-                } else {
+            if (!messageComplete && lastStampPos) {
+                const dist = Math.hypot(pos.x - lastStampPos.x, pos.y - lastStampPos.y);
+                if (dist >= CONFIG.letterSpacing) {
+                    const angle = Math.atan2(pos.y - lastStampPos.y, pos.x - lastStampPos.x);
                     stampNextLetter(pos.x, pos.y, angle);
+                    lastStampPos = { ...pos };
                 }
-                lastStampPos = { ...pos };
             }
         });
 
-        function handlePointerEnd(e) {
-            if (!isDrawing) return;
-            const pos = getPointerPos(e);
-
-            if (!hasDraggedBeyondTap) {
-                if (messageComplete) {
-                    drawSparkleStar(pos.x, pos.y, Math.random() * Math.PI * 2);
-                    targetSeasonPos = (targetSeasonPos + 0.35) % (SEASONS.length - 0.01);
-                    updateUI();
-                } else {
-                    stampNextLetter(pos.x, pos.y, 0);
-                }
-            }
-
+        function handleEnd() {
             isDrawing = false;
-            pointerDownPos = null;
             lastStampPos = null;
-            hasDraggedBeyondTap = false;
         }
 
-        particleCanvas.addEventListener('pointerup', handlePointerEnd);
-        particleCanvas.addEventListener('pointercancel', handlePointerEnd);
+        canvas.addEventListener('pointerup', handleEnd);
+        canvas.addEventListener('pointercancel', handleEnd);
+
+        canvas.addEventListener('touchstart', () => {
+            getAudioContext();
+            if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+        }, { passive: true });
 
         resetBtn.addEventListener('click', () => {
-            unlockAndPlay(false);
-            initScene();
+            playChime(false);
+            initGame();
         });
 
-        window.addEventListener('resize', resizeCanvases);
+        window.addEventListener('resize', resize);
 
-        resizeCanvases();
+        resize();
+        initGame();
         animate();
     </script>
 </body>
