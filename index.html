@@ -36,9 +36,10 @@
             touch-action: none;
         }
 
-        #bgCanvas { z-index: 1; }
-        #foilCanvas { z-index: 2; cursor: pointer; }
-        #particleCanvas { z-index: 3; pointer-events: none; }
+        #seasonCanvas { z-index: 1; }
+        #textCanvas { z-index: 2; pointer-events: none; }
+        #foilCanvas { z-index: 3; cursor: pointer; }
+        #particleCanvas { z-index: 4; pointer-events: none; }
 
         .ui-layer {
             position: fixed;
@@ -124,7 +125,8 @@
 </head>
 <body>
 
-    <canvas id="bgCanvas"></canvas>
+    <canvas id="seasonCanvas"></canvas>
+    <canvas id="textCanvas"></canvas>
     <canvas id="foilCanvas"></canvas>
     <canvas id="particleCanvas"></canvas>
 
@@ -132,7 +134,7 @@
         <div class="top-row">
             <div class="glass-pill" style="cursor: default;">
                 <span id="statusDot" class="status-dot"></span>
-                <span id="progressText">0% Wiped</span>
+                <span id="progressText">Winter • 0%</span>
             </div>
 
             <button id="resetBtn" class="glass-pill" type="button" aria-label="Fog Glass Again">
@@ -159,23 +161,74 @@
             tapMoveThreshold: 12,
             abstractSpacing: 32,
             vibrateMs: 12,
-            bokehColors: [
-                "rgba(255, 200, 87, 0.36)",
-                "rgba(255, 130, 67, 0.28)",
-                "rgba(120, 190, 255, 0.30)",
-                "rgba(255, 244, 214, 0.32)",
-                "rgba(255, 107, 129, 0.24)"
-            ],
             sparkleColors: [
                 "#E0F2FE", "#BAE6FD", "#FFFFFF", "#FDE68A", "#FCD34D"
             ]
         };
 
-        const bgCanvas = document.getElementById('bgCanvas');
+        // Four seasonal palettes (sky gradient top, mid, bottom + bokeh orb colors)
+        const SEASONS = [
+            {
+                name: "Winter",
+                dot: "#93c5fd",
+                top: [7, 13, 30],
+                mid: [18, 32, 62],
+                bot: [26, 42, 74],
+                bokeh: [
+                    [186, 230, 253],
+                    [224, 242, 254],
+                    [147, 197, 253],
+                    [255, 255, 255]
+                ]
+            },
+            {
+                name: "Spring",
+                dot: "#f9a8d4",
+                top: [16, 24, 48],
+                mid: [38, 48, 78],
+                bot: [68, 42, 72],
+                bokeh: [
+                    [249, 168, 212],
+                    [167, 243, 208],
+                    [254, 240, 138],
+                    [244, 114, 182]
+                ]
+            },
+            {
+                name: "Summer",
+                dot: "#fcd34d",
+                top: [28, 18, 44],
+                mid: [92, 42, 48],
+                bot: [158, 78, 38],
+                bokeh: [
+                    [253, 224, 71],
+                    [251, 146, 60],
+                    [254, 215, 170],
+                    [250, 204, 21]
+                ]
+            },
+            {
+                name: "Autumn",
+                dot: "#fb923c",
+                top: [22, 12, 24],
+                mid: [68, 26, 30],
+                bot: [112, 48, 22],
+                bokeh: [
+                    [251, 146, 60],
+                    [239, 68, 68],
+                    [245, 158, 11],
+                    [253, 186, 116]
+                ]
+            }
+        ];
+
+        const seasonCanvas = document.getElementById('seasonCanvas');
+        const textCanvas = document.getElementById('textCanvas');
         const foilCanvas = document.getElementById('foilCanvas');
         const particleCanvas = document.getElementById('particleCanvas');
 
-        const bgCtx = bgCanvas.getContext('2d');
+        const sCtx = seasonCanvas.getContext('2d');
+        const tCtx = textCanvas.getContext('2d');
         const foilCtx = foilCanvas.getContext('2d');
         const pCtx = particleCanvas.getContext('2d');
 
@@ -200,7 +253,13 @@
         let particles = [];
         let drips = [];
 
-        // Web Audio API (synchronous first-touch unlock & soft glass-chime playback)
+        // Seasonal state (0.0 -> 3.0 smoothly)
+        let targetSeasonPos = 0;
+        let currentSeasonPos = 0;
+        let bokehOrbs = [];
+        let stars = [];
+
+        // Web Audio API (synchronous first-touch unlock & chime)
         let audioCtx = null;
         let audioUnlocked = false;
         const pentatonicNotes = [523.25, 587.33, 659.25, 783.99, 880.00, 1046.50, 1174.66, 1318.51];
@@ -280,73 +339,114 @@
             }
         }
 
+        function lerp(a, b, t) {
+            return a + (b - a) * t;
+        }
+
+        function lerpColor(c1, c2, t, alpha = 1) {
+            const r = Math.round(lerp(c1[0], c2[0], t));
+            const g = Math.round(lerp(c1[1], c2[1], t));
+            const b = Math.round(lerp(c1[2], c2[2], t));
+            return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+        }
+
+        function initSceneObjects() {
+            bokehOrbs = [];
+            const orbCount = Math.max(20, Math.floor((width * height) / 17000));
+            for (let i = 0; i < orbCount; i++) {
+                bokehOrbs.push({
+                    x: Math.random() * width,
+                    y: height * 0.2 + Math.random() * height * 0.78,
+                    r: 24 + Math.random() * 68,
+                    colorIdx: i % 4,
+                    alpha: 0.22 + Math.random() * 0.22,
+                    drift: (Math.random() - 0.5) * 0.15
+                });
+            }
+
+            stars = [];
+            for (let i = 0; i < 65; i++) {
+                stars.push({
+                    x: Math.random() * width,
+                    y: Math.random() * (height * 0.58),
+                    r: 0.6 + Math.random() * 1.2,
+                    alpha: 0.2 + Math.random() * 0.5
+                });
+            }
+        }
+
+        function renderSeasonalBackground(pos) {
+            const maxIdx = SEASONS.length - 1;
+            const clamped = Math.max(0, Math.min(maxIdx, pos));
+            const i1 = Math.floor(clamped);
+            const i2 = Math.min(maxIdx, i1 + 1);
+            const t = clamped - i1;
+
+            const s1 = SEASONS[i1];
+            const s2 = SEASONS[i2];
+
+            // Smooth sky gradient
+            const grad = sCtx.createLinearGradient(0, 0, 0, height);
+            grad.addColorStop(0, lerpColor(s1.top, s2.top, t, 1));
+            grad.addColorStop(0.55, lerpColor(s1.mid, s2.mid, t, 1));
+            grad.addColorStop(1, lerpColor(s1.bot, s2.bot, t, 1));
+            sCtx.fillStyle = grad;
+            sCtx.fillRect(0, 0, width, height);
+
+            // Stars
+            for (let i = 0; i < stars.length; i++) {
+                const st = stars[i];
+                sCtx.beginPath();
+                sCtx.arc(st.x, st.y, st.r, 0, Math.PI * 2);
+                sCtx.fillStyle = `rgba(255, 250, 235, ${st.alpha})`;
+                sCtx.fill();
+            }
+
+            // Seasonal bokeh lights
+            for (let i = 0; i < bokehOrbs.length; i++) {
+                const orb = bokehOrbs[i];
+                orb.x += orb.drift;
+                if (orb.x < -orb.r) orb.x = width + orb.r;
+                if (orb.x > width + orb.r) orb.x = -orb.r;
+
+                const c1 = s1.bokeh[orb.colorIdx];
+                const c2 = s2.bokeh[orb.colorIdx];
+                const rg = sCtx.createRadialGradient(orb.x, orb.y, orb.r * 0.1, orb.x, orb.y, orb.r);
+                rg.addColorStop(0, lerpColor(c1, c2, t, orb.alpha));
+                rg.addColorStop(0.7, lerpColor(c1, c2, t, orb.alpha * 0.25));
+                rg.addColorStop(1, 'rgba(0, 0, 0, 0)');
+
+                sCtx.beginPath();
+                sCtx.arc(orb.x, orb.y, orb.r, 0, Math.PI * 2);
+                sCtx.fillStyle = rg;
+                sCtx.fill();
+            }
+        }
+
         function resizeCanvases() {
             width = window.innerWidth;
             height = window.innerHeight;
             dpr = Math.min(window.devicePixelRatio || 1, 2);
 
-            [bgCanvas, foilCanvas, particleCanvas].forEach(c => {
+            [seasonCanvas, textCanvas, foilCanvas, particleCanvas].forEach(c => {
                 c.width = width * dpr;
                 c.height = height * dpr;
                 c.style.width = `${width}px`;
                 c.style.height = `${height}px`;
             });
 
-            bgCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            sCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            tCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
             foilCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
             pCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
             initCard();
         }
 
-        // Layer 1: Cozy night road / city bokeh lights seen through clear glass
-        function drawNightWindowBackground() {
-            const grad = bgCtx.createLinearGradient(0, 0, 0, height);
-            grad.addColorStop(0, '#070b18');
-            grad.addColorStop(0.55, '#0f172a');
-            grad.addColorStop(1, '#111827');
-
-            bgCtx.globalCompositeOperation = 'source-over';
-            bgCtx.fillStyle = grad;
-            bgCtx.fillRect(0, 0, width, height);
-
-            // Soft out-of-focus city / headlight bokeh orbs
-            const orbCount = Math.max(18, Math.floor((width * height) / 18000));
-            for (let i = 0; i < orbCount; i++) {
-                const x = Math.random() * width;
-                const y = height * 0.25 + Math.random() * height * 0.7;
-                const r = 22 + Math.random() * 68;
-                const color = CONFIG.bokehColors[Math.floor(Math.random() * CONFIG.bokehColors.length)];
-
-                const orb = bgCtx.createRadialGradient(x, y, r * 0.1, x, y, r);
-                orb.addColorStop(0, color);
-                orb.addColorStop(0.7, color.replace(/0\.\d+\)$/, '0.08)'));
-                orb.addColorStop(1, 'rgba(0,0,0,0)');
-
-                bgCtx.beginPath();
-                bgCtx.arc(x, y, r, 0, Math.PI * 2);
-                bgCtx.fillStyle = orb;
-                bgCtx.fill();
-            }
-
-            // Crisp distant stars in upper windshield
-            for (let i = 0; i < 65; i++) {
-                const x = Math.random() * width;
-                const y = Math.random() * (height * 0.55);
-                const r = Math.random() * 1.3;
-                bgCtx.beginPath();
-                bgCtx.arc(x, y, r, 0, Math.PI * 2);
-                bgCtx.fillStyle = `rgba(255, 250, 230, ${0.18 + Math.random() * 0.45})`;
-                bgCtx.fill();
-            }
-        }
-
-        // Layer 2: Frosted dew / condensation mist with realistic water droplets
         function drawDewOverlay() {
             foilCtx.globalCompositeOperation = 'source-over';
             foilCtx.clearRect(0, 0, width, height);
 
-            // Translucent cool misty glass tint
             const mistGrad = foilCtx.createLinearGradient(0, 0, width, height);
             mistGrad.addColorStop(0, 'rgba(205, 224, 242, 0.80)');
             mistGrad.addColorStop(0.5, 'rgba(182, 206, 228, 0.76)');
@@ -355,7 +455,6 @@
             foilCtx.fillStyle = mistGrad;
             foilCtx.fillRect(0, 0, width, height);
 
-            // Subtle cloudy condensation patches
             for (let i = 0; i < 24; i++) {
                 const cx = Math.random() * width;
                 const cy = Math.random() * height;
@@ -369,26 +468,22 @@
                 foilCtx.fill();
             }
 
-            // Tiny dew droplets scattered across the windshield
             const dropCount = Math.floor((width * height) / 900);
             for (let i = 0; i < dropCount; i++) {
                 const x = Math.random() * width;
                 const y = Math.random() * height;
                 const r = 0.8 + Math.pow(Math.random(), 2.2) * 4.5;
 
-                // Subtle bottom shadow
                 foilCtx.beginPath();
                 foilCtx.arc(x, y + r * 0.25, r, 0, Math.PI * 2);
                 foilCtx.fillStyle = 'rgba(20, 35, 58, 0.18)';
                 foilCtx.fill();
 
-                // Translucent droplet body
                 foilCtx.beginPath();
                 foilCtx.arc(x, y, r, 0, Math.PI * 2);
                 foilCtx.fillStyle = 'rgba(225, 240, 255, 0.28)';
                 foilCtx.fill();
 
-                // Top-left specular highlight
                 if (r > 1.8) {
                     foilCtx.beginPath();
                     foilCtx.arc(x - r * 0.3, y - r * 0.3, r * 0.32, 0, Math.PI * 2);
@@ -397,7 +492,6 @@
                 }
             }
 
-            // Faint etched watermark in the fog
             foilCtx.save();
             foilCtx.translate(width / 2, height / 2);
             foilCtx.textAlign = 'center';
@@ -408,7 +502,7 @@
             foilCtx.fillText('2027', 0, -14);
             foilCtx.font = '500 12px "Inter", sans-serif';
             foilCtx.fillStyle = 'rgba(30, 50, 78, 0.25)';
-            foilCtx.fillText('WIPE THE DEW', 0, 14);
+            foilCtx.fillText('WIPE FOR ALL SEASONS', 0, 14);
             foilCtx.restore();
         }
 
@@ -422,17 +516,26 @@
             hasDraggedBeyondTap = false;
             particles = [];
             drips = [];
+            targetSeasonPos = 0;
+            currentSeasonPos = 0;
 
-            drawNightWindowBackground();
+            tCtx.clearRect(0, 0, width, height);
+            initSceneObjects();
+            renderSeasonalBackground(0);
             drawDewOverlay();
             updateUI();
         }
 
         function updateUI() {
+            const seasonIdx = Math.min(SEASONS.length - 1, Math.round(targetSeasonPos));
+            const season = SEASONS[seasonIdx];
+
             if (messageComplete) {
-                progressText.textContent = "Wish Revealed! ✨";
+                progressText.textContent = `${season.name} • Wish Revealed! ✨`;
                 statusDot.className = "status-dot complete";
-                hintBadge.textContent = "Keep wiping the glass for glowing stars & droplets! ✨";
+                statusDot.style.background = season.dot;
+                statusDot.style.boxShadow = `0 0 10px ${season.dot}`;
+                hintBadge.textContent = "Keep wiping to cycle through all 4 seasons! ✨";
                 return;
             }
 
@@ -441,14 +544,16 @@
                 .filter(c => c.trim().length > 0).length;
             const pct = Math.min(100, Math.round((revealedNonSpace / nonSpaceTotal) * 100));
 
-            progressText.textContent = `${pct}% Wiped`;
+            progressText.textContent = `${season.name} • ${pct}%`;
             statusDot.className = "status-dot";
+            statusDot.style.background = season.dot;
+            statusDot.style.boxShadow = `0 0 8px ${season.dot}`;
 
             if (charIndex === 0) {
                 hintBadge.textContent = "Wipe the foggy glass with your finger...";
             } else {
                 const remaining = nonSpaceTotal - revealedNonSpace;
-                hintBadge.textContent = `${remaining} letter${remaining === 1 ? '' : 's'} left — keep wiping!`;
+                hintBadge.textContent = `${remaining} letter${remaining === 1 ? '' : 's'} left — seasons are changing!`;
             }
         }
 
@@ -480,6 +585,7 @@
         function stampNextLetter(x, y, angle = 0) {
             if (charIndex >= chars.length) {
                 messageComplete = true;
+                targetSeasonPos = (targetSeasonPos + 0.18) % (SEASONS.length - 0.01);
                 updateUI();
                 drawGlowingDoodle(x, y, angle);
                 return;
@@ -488,37 +594,39 @@
             const ch = chars[charIndex];
             charIndex++;
 
+            // Progress smoothly from Winter (0) -> Spring (1) -> Summer (2) -> Autumn (3)
+            const progress = charIndex / chars.length;
+            targetSeasonPos = progress * (SEASONS.length - 1);
+
             if (ch.trim().length > 0) {
-                bgCtx.save();
-                bgCtx.translate(x, y);
+                tCtx.save();
+                tCtx.translate(x, y);
 
                 let readableAngle = angle;
                 if (readableAngle > Math.PI / 2 || readableAngle < -Math.PI / 2) {
                     readableAngle += Math.PI;
                 }
-                bgCtx.rotate(readableAngle);
+                tCtx.rotate(readableAngle);
 
                 const isEmoji = /[\u2700-\u27BF]|[\uE000-\uF8FF]|\u200D|[\uD83C-\uDBFF\uDC00-\uDFFF]/.test(ch);
-                bgCtx.font = isEmoji
+                tCtx.font = isEmoji
                     ? '28px sans-serif'
                     : '900 32px "Cinzel", Georgia, serif';
-                bgCtx.textAlign = 'center';
-                bgCtx.textBaseline = 'middle';
+                tCtx.textAlign = 'center';
+                tCtx.textBaseline = 'middle';
 
-                // Warm glowing golden text peeking through the wiped glass
-                bgCtx.shadowColor = '#FFD700';
-                bgCtx.shadowBlur = 18;
-                bgCtx.fillStyle = '#FFE596';
-                bgCtx.fillText(ch, 0, 0);
+                tCtx.shadowColor = '#FFD700';
+                tCtx.shadowBlur = 18;
+                tCtx.fillStyle = '#FFE596';
+                tCtx.fillText(ch, 0, 0);
 
-                bgCtx.shadowBlur = 5;
-                bgCtx.fillStyle = '#FFFFFF';
-                bgCtx.fillText(ch, 0, 0);
+                tCtx.shadowBlur = 5;
+                tCtx.fillStyle = '#FFFFFF';
+                tCtx.fillText(ch, 0, 0);
 
-                bgCtx.restore();
+                tCtx.restore();
             }
 
-            // Occasionally spawn a water drip rolling down from the wiped spot
             if (Math.random() < 0.45) {
                 drips.push({
                     x: x + (Math.random() - 0.5) * 18,
@@ -547,24 +655,23 @@
             const color = Math.random() > 0.4 ? '#FFE596' : '#BAE6FD';
             const size = 12 + Math.random() * 14;
 
-            bgCtx.save();
-            bgCtx.translate(x, y);
-            bgCtx.rotate(angle + Math.random() * Math.PI);
-            bgCtx.shadowColor = color;
-            bgCtx.shadowBlur = 16;
-            bgCtx.fillStyle = color;
+            tCtx.save();
+            tCtx.translate(x, y);
+            tCtx.rotate(angle + Math.random() * Math.PI);
+            tCtx.shadowColor = color;
+            tCtx.shadowBlur = 16;
+            tCtx.fillStyle = color;
 
-            // 4-point star sparkle etched onto the night glass
-            bgCtx.beginPath();
+            tCtx.beginPath();
             for (let i = 0; i < 8; i++) {
                 const r = i % 2 === 0 ? size : size * 0.22;
                 const a = (i * Math.PI) / 4;
-                if (i === 0) bgCtx.moveTo(Math.cos(a) * r, Math.sin(a) * r);
-                else bgCtx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+                if (i === 0) tCtx.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+                else tCtx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
             }
-            bgCtx.closePath();
-            bgCtx.fill();
-            bgCtx.restore();
+            tCtx.closePath();
+            tCtx.fill();
+            tCtx.restore();
 
             spawnDropletBurst(x, y, 6, false);
             playChime(true);
@@ -589,9 +696,13 @@
         }
 
         function animateEffects() {
+            // Smoothly ease seasonal background toward target
+            currentSeasonPos += (targetSeasonPos - currentSeasonPos) * 0.06;
+            renderSeasonalBackground(currentSeasonPos);
+
             pCtx.clearRect(0, 0, width, height);
 
-            // Slowly roll condensation drips down the glass & clear a tiny thin trail
+            // Slowly roll condensation drips down the glass
             for (let i = drips.length - 1; i >= 0; i--) {
                 const d = drips[i];
                 d.y += d.vy;
@@ -695,6 +806,8 @@
 
                 if (messageComplete) {
                     drawGlowingDoodle(pos.x, pos.y, angle);
+                    targetSeasonPos = (targetSeasonPos + 0.2) % (SEASONS.length - 0.01);
+                    updateUI();
                 } else {
                     stampNextLetter(pos.x, pos.y, angle);
                 }
@@ -710,6 +823,8 @@
                 wipeCircle(pos.x, pos.y, CONFIG.wipeRadius);
                 if (messageComplete) {
                     drawGlowingDoodle(pos.x, pos.y, Math.random() * Math.PI * 2);
+                    targetSeasonPos = (targetSeasonPos + 0.35) % (SEASONS.length - 0.01);
+                    updateUI();
                 } else {
                     stampNextLetter(pos.x, pos.y, 0);
                 }
