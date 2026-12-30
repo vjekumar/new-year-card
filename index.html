@@ -21,7 +21,7 @@
             width: 100%;
             height: 100%;
             overflow: hidden;
-            background: radial-gradient(circle at 50% 35%, #1e1b3a 0%, #0f1024 55%, #070812 100%);
+            background: radial-gradient(circle at 50% 45%, #1d1838 0%, #0d0e22 60%, #060710 100%);
             font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
             touch-action: none;
             color: #f8fafc;
@@ -44,7 +44,7 @@
             display: flex;
             flex-direction: column;
             justify-content: space-between;
-            padding: 18px;
+            padding: 16px;
         }
 
         .top-row {
@@ -59,7 +59,7 @@
             display: flex;
             justify-content: center;
             width: 100%;
-            padding-bottom: 6px;
+            padding-bottom: 4px;
         }
 
         .glass-pill {
@@ -67,15 +67,15 @@
             display: inline-flex;
             align-items: center;
             gap: 8px;
-            padding: 8px 16px;
+            padding: 8px 15px;
             border-radius: 9999px;
-            font-size: 13px;
+            font-size: 12.5px;
             font-weight: 500;
-            background: rgba(20, 22, 46, 0.65);
+            background: rgba(18, 20, 42, 0.68);
             backdrop-filter: blur(12px);
             -webkit-backdrop-filter: blur(12px);
             border: 1px solid rgba(255, 255, 255, 0.22);
-            box-shadow: 0 8px 28px rgba(0, 0, 0, 0.4);
+            box-shadow: 0 8px 28px rgba(0, 0, 0, 0.42);
             color: #f8fafc;
             cursor: pointer;
             transition: all 0.2s ease;
@@ -105,7 +105,7 @@
         }
 
         @keyframes pulseSlow {
-            0%, 100% { opacity: 0.75; }
+            0%, 100% { opacity: 0.72; }
             50% { opacity: 1; }
         }
 
@@ -115,85 +115,81 @@
             text-align: center;
         }
 
-        /* Abacus Stage */
+        /* Full-rectangle abacus stage */
         #stage {
             position: fixed;
             inset: 0;
             display: flex;
             align-items: center;
             justify-content: center;
-            padding: 16px;
+            padding: 64px 12px 60px 12px;
             z-index: 5;
         }
 
         .abacus-frame {
             position: relative;
             width: 100%;
-            max-width: 560px;
-            padding: 36px 22px;
-            border-radius: 28px;
-            background: linear-gradient(145deg, rgba(44, 30, 58, 0.55), rgba(16, 18, 36, 0.75));
-            border: 4px solid #c99746;
+            max-width: 520px;
+            height: 100%;
+            max-height: 700px;
+            padding: 18px 18px;
+            border-radius: 26px;
+            background: linear-gradient(155deg, rgba(40, 28, 56, 0.62), rgba(14, 16, 34, 0.82));
+            border: 4px solid #d4a34c;
             box-shadow:
-                0 24px 60px rgba(0, 0, 0, 0.65),
-                inset 0 0 28px rgba(255, 215, 130, 0.12),
+                0 26px 65px rgba(0, 0, 0, 0.72),
+                inset 0 0 32px rgba(255, 215, 130, 0.14),
                 0 0 0 2px rgba(255, 232, 163, 0.25);
             display: flex;
             flex-direction: column;
-            gap: 34px;
-            perspective: 1100px;
+            justify-content: space-between;
+            perspective: 1200px;
         }
 
-        /* Vertical side frame posts */
+        /* Side brass posts */
         .abacus-frame::before,
         .abacus-frame::after {
             content: '';
             position: absolute;
-            top: 14px;
-            bottom: 14px;
-            width: 8px;
+            top: 10px;
+            bottom: 10px;
+            width: 7px;
             border-radius: 4px;
-            background: linear-gradient(90deg, #8a5e22, #f3d285, #8a5e22);
-            box-shadow: 0 0 10px rgba(0, 0, 0, 0.45);
+            background: linear-gradient(90deg, #7d5319, #f7dc94, #7d5319);
+            box-shadow: 0 0 10px rgba(0, 0, 0, 0.5);
         }
-        .abacus-frame::before { left: 8px; }
-        .abacus-frame::after { right: 8px; }
+        .abacus-frame::before { left: 6px; }
+        .abacus-frame::after { right: 6px; }
 
         .abacus-row {
             position: relative;
             display: flex;
             align-items: center;
             justify-content: center;
-            gap: var(--gap, 8px);
-            padding: 0 10px;
+            gap: var(--gap, 6px);
+            padding: 0 6px;
         }
 
-        /* Horizontal brass rod running straight through every cube */
+        /* Horizontal brass rod */
         .rod {
             position: absolute;
-            left: -20px;
-            right: -20px;
-            height: 10px;
+            left: -14px;
+            right: -14px;
+            height: 7px;
             top: 50%;
             transform: translateY(-50%);
             background: linear-gradient(180deg, #fff1c2 0%, #d4a34c 42%, #7d5319 85%, #4a2e0a 100%);
             border-radius: 99px;
-            box-shadow: 0 6px 14px rgba(0, 0, 0, 0.55);
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.55);
             z-index: 1;
         }
 
-        /* 3D Dice / Bead wrapper */
         .bead-slot {
             position: relative;
-            width: var(--size, 44px);
-            height: var(--size, 44px);
-            perspective: 500px;
+            width: var(--size, 40px);
+            height: var(--size, 40px);
+            perspective: 420px;
             z-index: 2;
-        }
-
-        .bead-slot.spacer {
-            width: calc(var(--size, 44px) * 0.42);
-            pointer-events: none;
         }
 
         .cube {
@@ -201,67 +197,53 @@
             width: 100%;
             height: 100%;
             transform-style: preserve-3d;
-            transform: rotateX(0deg);
             will-change: transform;
         }
 
         .face {
             position: absolute;
             inset: 0;
-            border-radius: 11px;
+            border-radius: 9px;
             display: flex;
             align-items: center;
             justify-content: center;
             font-weight: 900;
             backface-visibility: hidden;
             -webkit-backface-visibility: hidden;
-            border: 1.5px solid rgba(255, 255, 255, 0.42);
+            border: 1.2px solid rgba(255, 255, 255, 0.36);
             box-shadow:
-                inset 0 2px 5px rgba(255, 255, 255, 0.35),
-                inset 0 -4px 8px rgba(0, 0, 0, 0.28);
-            text-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+                inset 0 2px 4px rgba(255, 255, 255, 0.32),
+                inset 0 -3px 6px rgba(0, 0, 0, 0.28);
+            text-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
             color: #ffffff;
         }
 
         .face.letter-face {
             font-family: 'Cinzel', Georgia, serif;
-            font-size: calc(var(--size, 44px) * 0.54);
+            font-size: calc(var(--size, 40px) * 0.56);
         }
 
-        .face.symbol-face {
-            font-size: calc(var(--size, 44px) * 0.52);
+        .face.pattern-face {
+            font-size: calc(var(--size, 40px) * 0.48);
         }
 
-        /* Rotate the 4 faces around the horizontal X axis */
-        .face.front  { transform: rotateX(0deg)   translateZ(var(--half, 22px)); }
-        .face.top    { transform: rotateX(90deg)  translateZ(var(--half, 22px)); }
-        .face.back   { transform: rotateX(180deg) translateZ(var(--half, 22px)); }
-        .face.bottom { transform: rotateX(270deg) translateZ(var(--half, 22px)); }
+        /* 4 faces wrapped around horizontal X axis */
+        .face.front  { transform: rotateX(0deg)   translateZ(var(--half, 20px)); }
+        .face.top    { transform: rotateX(90deg)  translateZ(var(--half, 20px)); }
+        .face.back   { transform: rotateX(180deg) translateZ(var(--half, 20px)); }
+        .face.bottom { transform: rotateX(270deg) translateZ(var(--half, 20px)); }
 
-        /* Celebratory glow when all cubes settle */
+        /* Celebratory glow when settled: gold message stands out against the mosaic */
         .abacus-frame.revealed .face.letter-face {
             box-shadow:
-                0 0 18px rgba(253, 224, 71, 0.55),
-                inset 0 2px 6px rgba(255, 255, 255, 0.55);
-            border-color: rgba(254, 240, 138, 0.85);
+                0 0 16px rgba(253, 224, 71, 0.72),
+                inset 0 2px 6px rgba(255, 255, 255, 0.75);
+            border: 2px solid #fef08a;
+            color: #ffffff;
         }
 
-        .subtitle-banner {
-            text-align: center;
-            font-family: 'Cinzel', Georgia, serif;
-            font-size: clamp(14px, 3.8vw, 18px);
-            letter-spacing: 0.16em;
-            color: #fde68a;
-            text-shadow: 0 0 14px rgba(251, 191, 36, 0.65);
-            opacity: 0;
-            transform: translateY(10px);
-            transition: opacity 0.8s ease, transform 0.8s ease;
-            margin-top: 8px;
-        }
-
-        .subtitle-banner.visible {
-            opacity: 1;
-            transform: translateY(0);
+        .abacus-frame.revealed .face.pattern-face.final-face {
+            filter: brightness(0.95) saturate(1.18);
         }
     </style>
 </head>
@@ -270,10 +252,7 @@
     <canvas id="fxCanvas"></canvas>
 
     <div id="stage">
-        <div style="width: 100%; max-width: 560px; display: flex; flex-direction: column; align-items: center;">
-            <div id="abacusFrame" class="abacus-frame"></div>
-            <div id="subtitleBanner" class="subtitle-banner">WISHING YOU JOY, BRIGHTNESS &amp; SUCCESS</div>
-        </div>
+        <div id="abacusFrame" class="abacus-frame"></div>
     </div>
 
     <div class="ui-layer">
@@ -294,35 +273,36 @@
 
         <div class="bottom-row">
             <div id="hintBadge" class="glass-pill hint-pulse">
-                Swipe anywhere to spin the colorful abacus! ✨
+                Swipe anywhere to spin all 72 colorful beads! ✨
             </div>
         </div>
     </div>
 
     <script>
-        const ROWS = [
-            "HAPPY",
-            "NEW YEAR",
-            "2027 ✨"
-        ];
+        const NUM_ROWS = 9;
+        const NUM_COLS = 8;
 
-        // Vibrant jewel-tone gradients for the 3D dice
-        const PALETTES = [
+        // Center 3 rows hold the glowing message; all surrounding cells form a symmetrical mandala pattern
+        const MESSAGE_GRID = {
+            3: [" ", "H", "A", "P", "P", "Y", " ", " "],
+            4: ["N", "E", "W", " ", "Y", "E", "A", "R"],
+            5: [" ", "2", "0", "2", "7", "!", "✨", " "]
+        };
+
+        // Symmetrical color rings (distance from center creates a gorgeous mosaic border)
+        const RING_PALETTES = [
+            "linear-gradient(135deg, #f59e0b, #b45309)", // Message Gold
             "linear-gradient(135deg, #ff6b6b, #d63031)", // Coral Red
-            "linear-gradient(135deg, #feca57, #e67e22)", // Marigold Gold
-            "linear-gradient(135deg, #48dbfb, #0984e3)", // Sky Sapphire
             "linear-gradient(135deg, #ff9ff3, #e84393)", // Rose Pink
-            "linear-gradient(135deg, #1dd1a1, #00b894)", // Emerald Mint
             "linear-gradient(135deg, #a29bfe, #6c5ce7)", // Royal Violet
-            "linear-gradient(135deg, #fdcb6e, #e17055)", // Sunset Amber
-            "linear-gradient(135deg, #55efc4, #00cec9)"  // Turquoise
+            "linear-gradient(135deg, #48dbfb, #0984e3)", // Sky Sapphire
+            "linear-gradient(135deg, #1dd1a1, #00b894)", // Emerald Mint
+            "linear-gradient(135deg, #feca57, #e67e22)"  // Marigold Amber
         ];
 
-        // Decorative symbols shown on the other faces of every die
-        const SYMBOLS = ["★", "✿", "✦", "◆", "❀", "♥", "☾", "❋", "❖", "✺"];
+        const RANDOM_SYMBOLS = ["★", "✿", "✦", "◆", "❀", "♥", "☾", "❋", "❖", "✺"];
 
         const frame = document.getElementById('abacusFrame');
-        const subtitleBanner = document.getElementById('subtitleBanner');
         const statusDot = document.getElementById('statusDot');
         const progressText = document.getElementById('progressText');
         const hintBadge = document.getElementById('hintBadge');
@@ -338,7 +318,6 @@
         let beads = [];
         let particles = [];
         let isSpinning = false;
-        let isRevealed = false;
         let swipeStart = null;
 
         // Web Audio API (synchronous first-touch unlock)
@@ -377,48 +356,43 @@
                 const ac = getAudioCtx();
                 if (!ac) return;
                 if (ac.state === 'suspended') ac.resume();
-
                 const now = ac.currentTime;
                 const osc = ac.createOscillator();
                 const gain = ac.createGain();
                 osc.type = 'triangle';
-                osc.frequency.setValueAtTime(320 * pitchMult, now);
-                osc.frequency.exponentialRampToValueAtTime(110 * pitchMult, now + 0.045);
-
-                gain.gain.setValueAtTime(0.08, now);
-                gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.05);
-
+                osc.frequency.setValueAtTime(340 * pitchMult, now);
+                osc.frequency.exponentialRampToValueAtTime(120 * pitchMult, now + 0.04);
+                gain.gain.setValueAtTime(0.065, now);
+                gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.045);
                 osc.connect(gain);
                 gain.connect(ac.destination);
                 osc.start(now);
-                osc.stop(now + 0.055);
+                osc.stop(now + 0.05);
             } catch (e) {}
         }
 
-        function playLockChime(isGrand = false) {
+        function playChime(isGrand = false) {
             try {
                 const ac = getAudioCtx();
                 if (!ac) return;
                 if (ac.state === 'suspended') ac.resume();
-
                 const now = ac.currentTime;
-                const freqs = isGrand ? [523.25, 659.25, 783.99, 1046.50] : [pentatonic[noteIdx % pentatonic.length]];
+                const freqs = isGrand ? [523.25, 659.25, 783.99, 1046.50, 1318.51] : [pentatonic[noteIdx % pentatonic.length]];
                 noteIdx++;
 
-                freqs.forEach((f, idx) => {
+                freqs.forEach((f, i) => {
                     const osc = ac.createOscillator();
                     const gain = ac.createGain();
                     osc.type = isGrand ? 'triangle' : 'sine';
-                    const start = now + idx * 0.055;
+                    const start = now + i * 0.05;
                     osc.frequency.setValueAtTime(f, start);
                     gain.gain.setValueAtTime(0.001, start);
-                    gain.gain.exponentialRampToValueAtTime(isGrand ? 0.12 : 0.09, start + 0.02);
-                    gain.gain.exponentialRampToValueAtTime(0.0001, start + (isGrand ? 0.85 : 0.4));
-
+                    gain.gain.exponentialRampToValueAtTime(isGrand ? 0.11 : 0.075, start + 0.018);
+                    gain.gain.exponentialRampToValueAtTime(0.0001, start + (isGrand ? 0.85 : 0.35));
                     osc.connect(gain);
                     gain.connect(ac.destination);
                     osc.start(start);
-                    osc.stop(start + (isGrand ? 0.9 : 0.42));
+                    osc.stop(start + (isGrand ? 0.9 : 0.38));
                 });
             } catch (e) {}
         }
@@ -430,21 +404,35 @@
         }
 
         function computeSizes() {
-            const availW = Math.min(width - 78, 490);
-            const maxCols = 8; // "NEW YEAR" = 8 slots
-            const gap = Math.max(5, Math.min(10, Math.floor(availW * 0.018)));
-            const size = Math.max(30, Math.min(54, Math.floor((availW - gap * (maxCols - 1)) / maxCols)));
+            const availW = Math.min(width - 68, 470);
+            const availH = Math.min(height - 165, 650);
+            const gap = Math.max(4, Math.min(7, Math.floor(availW * 0.013)));
+            const sizeByW = Math.floor((availW - gap * (NUM_COLS - 1)) / NUM_COLS);
+            const sizeByH = Math.floor((availH - gap * (NUM_ROWS - 1)) / NUM_ROWS);
+            const size = Math.max(28, Math.min(50, Math.min(sizeByW, sizeByH)));
+
             frame.style.setProperty('--size', `${size}px`);
             frame.style.setProperty('--half', `${size / 2}px`);
             frame.style.setProperty('--gap', `${gap}px`);
         }
 
+        // Choose a symmetrical symbol & color based on distance from grid center
+        function getPatternStyle(r, c) {
+            const dr = Math.abs(r - (NUM_ROWS - 1) / 2);
+            const dc = Math.abs(c - (NUM_COLS - 1) / 2);
+            const ring = Math.round(dr + dc); // diamond symmetry!
+
+            const patternSymbols = ["✦", "✿", "◆", "★", "❀", "❖", "♥", "✺"];
+            const sym = patternSymbols[ring % patternSymbols.length];
+            const bg = RING_PALETTES[1 + (ring % (RING_PALETTES.length - 1))];
+            return { sym, bg };
+        }
+
         function buildAbacus() {
             frame.innerHTML = '';
             beads = [];
-            let colorIdx = 0;
 
-            ROWS.forEach((rowText, rowIdx) => {
+            for (let r = 0; r < NUM_ROWS; r++) {
                 const rowEl = document.createElement('div');
                 rowEl.className = 'abacus-row';
 
@@ -452,32 +440,41 @@
                 rod.className = 'rod';
                 rowEl.appendChild(rod);
 
-                const chars = Array.from(rowText);
-                chars.forEach((ch, colIdx) => {
+                for (let c = 0; c < NUM_COLS; c++) {
                     const slot = document.createElement('div');
-
-                    if (ch === ' ') {
-                        slot.className = 'bead-slot spacer';
-                        rowEl.appendChild(slot);
-                        return;
-                    }
-
                     slot.className = 'bead-slot';
+
                     const cube = document.createElement('div');
                     cube.className = 'cube';
 
-                    // Pick 3 random decorative symbols for top/back/bottom faces
-                    const sym1 = SYMBOLS[Math.floor(Math.random() * SYMBOLS.length)];
-                    const sym2 = SYMBOLS[Math.floor(Math.random() * SYMBOLS.length)];
-                    const sym3 = SYMBOLS[Math.floor(Math.random() * SYMBOLS.length)];
+                    // Determine if this cell is a message letter or a symmetrical mosaic pebble
+                    const msgChar = MESSAGE_GRID[r] ? MESSAGE_GRID[r][c] : " ";
+                    const isLetter = msgChar && msgChar !== " ";
 
+                    const pat = getPatternStyle(r, c);
+                    const frontData = isLetter
+                        ? { cls: 'front letter-face final-face', txt: msgChar, bg: RING_PALETTES[0] }
+                        : { cls: 'front pattern-face final-face', txt: pat.sym, bg: pat.bg };
+
+                    // Randomize the other 3 sides so it looks like a lively colorful mix before spinning
                     const facesData = [
-                        { cls: 'front letter-face', txt: ch, bg: PALETTES[(colorIdx) % PALETTES.length] },
-                        { cls: 'top symbol-face', txt: sym1, bg: PALETTES[(colorIdx + 2) % PALETTES.length] },
-                        { cls: 'back symbol-face', txt: sym2, bg: PALETTES[(colorIdx + 4) % PALETTES.length] },
-                        { cls: 'bottom symbol-face', txt: sym3, bg: PALETTES[(colorIdx + 6) % PALETTES.length] }
+                        frontData,
+                        {
+                            cls: 'top pattern-face',
+                            txt: RANDOM_SYMBOLS[(r * 3 + c * 5) % RANDOM_SYMBOLS.length],
+                            bg: RING_PALETTES[1 + ((r + c + 1) % 6)]
+                        },
+                        {
+                            cls: 'back pattern-face',
+                            txt: RANDOM_SYMBOLS[(r * 7 + c * 2) % RANDOM_SYMBOLS.length],
+                            bg: RING_PALETTES[1 + ((r + c + 3) % 6)]
+                        },
+                        {
+                            cls: 'bottom pattern-face',
+                            txt: RANDOM_SYMBOLS[(r * 5 + c * 4) % RANDOM_SYMBOLS.length],
+                            bg: RING_PALETTES[1 + ((r + c + 5) % 6)]
+                        }
                     ];
-                    colorIdx++;
 
                     facesData.forEach(fd => {
                         const f = document.createElement('div');
@@ -487,7 +484,7 @@
                         cube.appendChild(f);
                     });
 
-                    // Start each die on a playful symbol face (90, 180, or 270 deg)
+                    // Start scrambled on random symbol faces
                     const startAngle = [90, 180, 270][Math.floor(Math.random() * 3)];
                     cube.style.transform = `rotateX(${startAngle}deg)`;
 
@@ -496,33 +493,33 @@
 
                     beads.push({
                         el: cube,
-                        slotEl: slot,
-                        rowIdx,
-                        colIdx,
+                        r,
+                        c,
+                        isLetter,
                         angle: startAngle
                     });
-                });
+                }
 
                 frame.appendChild(rowEl);
-            });
+            }
 
             computeSizes();
         }
 
-        function spawnConfetti(x, y, count = 28) {
+        function spawnConfetti(x, y, count = 48) {
             const colors = ["#fde047", "#ff6b6b", "#48dbfb", "#ff9ff3", "#1dd1a1", "#a29bfe", "#ffffff"];
             for (let i = 0; i < count; i++) {
                 const ang = Math.random() * Math.PI * 2;
-                const spd = 2.2 + Math.random() * 6.2;
+                const spd = 2.5 + Math.random() * 6.5;
                 particles.push({
                     x,
                     y,
                     vx: Math.cos(ang) * spd,
-                    vy: Math.sin(ang) * spd - 2.2,
-                    size: 3 + Math.random() * 5,
+                    vy: Math.sin(ang) * spd - 2.4,
+                    size: 3.5 + Math.random() * 5,
                     color: colors[Math.floor(Math.random() * colors.length)],
                     alpha: 1,
-                    decay: 0.012 + Math.random() * 0.014,
+                    decay: 0.011 + Math.random() * 0.013,
                     rot: Math.random() * Math.PI * 2,
                     rotV: (Math.random() - 0.5) * 0.25
                 });
@@ -533,117 +530,77 @@
             if (isSpinning) return;
             unlockAudio();
             isSpinning = true;
-            isRevealed = false;
 
             frame.classList.remove('revealed');
-            subtitleBanner.classList.remove('visible');
             statusDot.className = 'status-dot spinning';
             progressText.textContent = 'Spinning...';
-            hintBadge.textContent = 'Rotating the abacus dice...';
-
+            hintBadge.textContent = 'Arranging the mosaic pattern...';
             vibrate(25);
 
-            // Rapid tactile clacks during the spin
-            const tickIntervals = [80, 170, 260, 360, 480, 620, 780, 960];
-            tickIntervals.forEach((delay, i) => {
+            // Rapid tactile clacks across the spin
+            for (let i = 0; i < 10; i++) {
                 setTimeout(() => {
-                    playClack(0.9 + (i % 4) * 0.12);
-                    vibrate(10);
-                }, delay);
-            });
+                    playClack(0.88 + (i % 5) * 0.1);
+                    vibrate(9);
+                }, 70 + i * 115);
+            }
 
-            let maxEndTime = 0;
-            beads.forEach((bead, idx) => {
-                const delay = bead.rowIdx * 160 + bead.colIdx * 75;
-                const fullSpins = 4 + bead.rowIdx + Math.floor(Math.random() * 2);
-                const duration = 1350 + bead.rowIdx * 320 + bead.colIdx * 90;
-
-                // Land cleanly on 0deg (mod 360) so the letter face points straight at the user
+            let maxEnd = 0;
+            beads.forEach(bead => {
+                // Ripple wave from top-left to bottom-right
+                const delay = bead.r * 90 + bead.c * 42;
+                const fullSpins = 3 + (bead.r % 2) + Math.floor(Math.random() * 2);
+                const duration = 1250 + bead.r * 130 + bead.c * 45;
                 const targetAngle = direction * fullSpins * 360;
+
+                bead.el.style.transition = `transform ${duration}ms cubic-bezier(0.15, 0.88, 0.25, 1) ${delay}ms`;
+                bead.el.style.transform = `rotateX(${targetAngle}deg)`;
                 bead.angle = targetAngle;
 
-                bead.el.style.transition = `transform ${duration}ms cubic-bezier(0.16, 0.88, 0.26, 1) ${delay}ms`;
-                bead.el.style.transform = `rotateX(${targetAngle}deg)`;
-
-                // Soft chime when each bead settles
-                const endTime = delay + duration;
-                if (endTime > maxEndTime) maxEndTime = endTime;
-
-                setTimeout(() => {
-                    if (bead.colIdx === 0 || bead.colIdx === 2 || bead.colIdx === 4) {
-                        playLockChime(false);
-                        vibrate(12);
-                    }
-                    const rect = bead.slotEl.getBoundingClientRect();
-                    spawnConfetti(rect.left + rect.width / 2, rect.top + rect.height / 2, 5);
-                }, endTime);
+                const end = delay + duration;
+                if (end > maxEnd) maxEnd = end;
             });
 
-            // Grand Finale when all dice stop
+            // Soft row lock chimes
+            for (let r = 0; r < NUM_ROWS; r++) {
+                setTimeout(() => {
+                    playChime(false);
+                    vibrate(10);
+                }, 1350 + r * 210);
+            }
+
+            // Grand Finale
             setTimeout(() => {
                 isSpinning = false;
-                isRevealed = true;
                 frame.classList.add('revealed');
-                subtitleBanner.classList.add('visible');
                 statusDot.className = 'status-dot complete';
                 progressText.textContent = 'Happy New Year 2027! ✨';
-                hintBadge.textContent = 'Swipe again to re-spin the abacus! ✨';
+                hintBadge.textContent = 'Swipe again to re-spin the mosaic! ✨';
 
-                playLockChime(true);
-                vibrate([40, 60, 70]);
-                spawnConfetti(width * 0.5, height * 0.45, 75);
-            }, maxEndTime + 60);
+                playChime(true);
+                vibrate([45, 65, 80]);
+                spawnConfetti(width * 0.5, height * 0.48, 85);
+            }, maxEnd + 80);
         }
 
-        function resetToSymbols() {
-            if (isSpinning) return;
-            unlockAudio();
-            playClack(1.1);
-            vibrate(16);
-
-            frame.classList.remove('revealed');
-            subtitleBanner.classList.remove('visible');
-            statusDot.className = 'status-dot';
-            progressText.textContent = 'Ready to Spin';
-            hintBadge.textContent = 'Swipe anywhere to spin the colorful abacus! ✨';
-            isRevealed = false;
-
-            beads.forEach(bead => {
-                const restAngle = [90, 180, 270][Math.floor(Math.random() * 3)];
-                bead.el.style.transition = 'transform 600ms cubic-bezier(0.22, 1, 0.36, 1)';
-                bead.el.style.transform = `rotateX(${restAngle}deg)`;
-                bead.angle = restAngle;
-            });
-        }
-
-        // Swipe handling anywhere on screen
+        // Swipe anywhere on screen
         window.addEventListener('pointerdown', (e) => {
             if (e.target.closest('#resetBtn')) return;
             unlockAudio();
-            swipeStart = { x: e.clientX, y: e.clientY, t: Date.now() };
+            swipeStart = { x: e.clientX, y: e.clientY };
         });
 
         window.addEventListener('pointerup', (e) => {
             if (!swipeStart) return;
-            const dx = e.clientX - swipeStart.x;
             const dy = e.clientY - swipeStart.y;
-            const dist = Math.hypot(dx, dy);
+            const dx = e.clientX - swipeStart.x;
             swipeStart = null;
-
-            if (dist >= 18) {
-                const dir = dy < 0 ? 1 : -1;
-                triggerSpin(dir);
+            if (Math.hypot(dx, dy) >= 16) {
+                triggerSpin(dy < 0 ? 1 : -1);
             }
         });
 
-        // Fallback click/tap on button
-        resetBtn.addEventListener('click', () => {
-            if (isRevealed) {
-                triggerSpin(1);
-            } else {
-                triggerSpin(1);
-            }
-        });
+        resetBtn.addEventListener('click', () => triggerSpin(1));
 
         function resizeCanvas() {
             width = window.innerWidth;
