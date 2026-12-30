@@ -4,11 +4,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Happy New Year 2027 ✨</title>
-    <!-- Load Google Fonts for an elegant, festive look -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <style>
         * {
             box-sizing: border-box;
@@ -23,564 +21,650 @@
             width: 100%;
             height: 100%;
             overflow: hidden;
-            background-color: #060913;
-            font-family: 'Inter', sans-serif;
+            background: radial-gradient(circle at 50% 35%, #1e1b3a 0%, #0f1024 55%, #070812 100%);
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
             touch-action: none;
+            color: #f8fafc;
         }
 
-        canvas {
+        #fxCanvas {
             position: fixed;
-            top: 0;
-            left: 0;
+            inset: 0;
             width: 100%;
             height: 100%;
-            display: block;
-            touch-action: none;
+            pointer-events: none;
+            z-index: 20;
         }
-
-        #bgCanvas { z-index: 1; }
-        #foilCanvas { z-index: 2; cursor: crosshair; }
-        #particleCanvas { z-index: 3; pointer-events: none; }
 
         .ui-layer {
             position: fixed;
-            z-index: 10;
+            z-index: 15;
             pointer-events: none;
             inset: 0;
             display: flex;
             flex-direction: column;
             justify-content: space-between;
-            padding: 1.25rem;
+            padding: 18px;
+        }
+
+        .top-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            width: 100%;
+            gap: 8px;
+        }
+
+        .bottom-row {
+            display: flex;
+            justify-content: center;
+            width: 100%;
+            padding-bottom: 6px;
         }
 
         .glass-pill {
             pointer-events: auto;
-            background: rgba(15, 23, 42, 0.55);
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 16px;
+            border-radius: 9999px;
+            font-size: 13px;
+            font-weight: 500;
+            background: rgba(20, 22, 46, 0.65);
             backdrop-filter: blur(12px);
             -webkit-backdrop-filter: blur(12px);
-            border: 1px solid rgba(245, 208, 118, 0.28);
-            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
-            color: #f8e3a3;
-            transition: all 0.25s ease;
-        }
-
-        .glass-pill:hover {
-            background: rgba(30, 41, 59, 0.75);
-            border-color: rgba(245, 208, 118, 0.55);
-            transform: translateY(-1px);
+            border: 1px solid rgba(255, 255, 255, 0.22);
+            box-shadow: 0 8px 28px rgba(0, 0, 0, 0.4);
+            color: #f8fafc;
+            cursor: pointer;
+            transition: all 0.2s ease;
         }
 
         .glass-pill:active {
-            transform: translateY(1px);
+            transform: scale(0.95);
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #38bdf8;
+            box-shadow: 0 0 8px rgba(56, 189, 248, 0.9);
+            transition: all 0.3s ease;
+        }
+
+        .status-dot.spinning {
+            background: #f472b6;
+            box-shadow: 0 0 10px rgba(244, 114, 182, 0.95);
+        }
+
+        .status-dot.complete {
+            background: #fcd34d;
+            box-shadow: 0 0 12px rgba(252, 211, 77, 1);
         }
 
         @keyframes pulseSlow {
-            0%, 100% { opacity: 0.72; }
+            0%, 100% { opacity: 0.75; }
             50% { opacity: 1; }
         }
 
         .hint-pulse {
-            animation: pulseSlow 2.6s ease-in-out infinite;
+            animation: pulseSlow 2.4s ease-in-out infinite;
+            pointer-events: none;
+            text-align: center;
+        }
+
+        /* Abacus Stage */
+        #stage {
+            position: fixed;
+            inset: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+            z-index: 5;
+        }
+
+        .abacus-frame {
+            position: relative;
+            width: 100%;
+            max-width: 560px;
+            padding: 36px 22px;
+            border-radius: 28px;
+            background: linear-gradient(145deg, rgba(44, 30, 58, 0.55), rgba(16, 18, 36, 0.75));
+            border: 4px solid #c99746;
+            box-shadow:
+                0 24px 60px rgba(0, 0, 0, 0.65),
+                inset 0 0 28px rgba(255, 215, 130, 0.12),
+                0 0 0 2px rgba(255, 232, 163, 0.25);
+            display: flex;
+            flex-direction: column;
+            gap: 34px;
+            perspective: 1100px;
+        }
+
+        /* Vertical side frame posts */
+        .abacus-frame::before,
+        .abacus-frame::after {
+            content: '';
+            position: absolute;
+            top: 14px;
+            bottom: 14px;
+            width: 8px;
+            border-radius: 4px;
+            background: linear-gradient(90deg, #8a5e22, #f3d285, #8a5e22);
+            box-shadow: 0 0 10px rgba(0, 0, 0, 0.45);
+        }
+        .abacus-frame::before { left: 8px; }
+        .abacus-frame::after { right: 8px; }
+
+        .abacus-row {
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: var(--gap, 8px);
+            padding: 0 10px;
+        }
+
+        /* Horizontal brass rod running straight through every cube */
+        .rod {
+            position: absolute;
+            left: -20px;
+            right: -20px;
+            height: 10px;
+            top: 50%;
+            transform: translateY(-50%);
+            background: linear-gradient(180deg, #fff1c2 0%, #d4a34c 42%, #7d5319 85%, #4a2e0a 100%);
+            border-radius: 99px;
+            box-shadow: 0 6px 14px rgba(0, 0, 0, 0.55);
+            z-index: 1;
+        }
+
+        /* 3D Dice / Bead wrapper */
+        .bead-slot {
+            position: relative;
+            width: var(--size, 44px);
+            height: var(--size, 44px);
+            perspective: 500px;
+            z-index: 2;
+        }
+
+        .bead-slot.spacer {
+            width: calc(var(--size, 44px) * 0.42);
+            pointer-events: none;
+        }
+
+        .cube {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            transform-style: preserve-3d;
+            transform: rotateX(0deg);
+            will-change: transform;
+        }
+
+        .face {
+            position: absolute;
+            inset: 0;
+            border-radius: 11px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 900;
+            backface-visibility: hidden;
+            -webkit-backface-visibility: hidden;
+            border: 1.5px solid rgba(255, 255, 255, 0.42);
+            box-shadow:
+                inset 0 2px 5px rgba(255, 255, 255, 0.35),
+                inset 0 -4px 8px rgba(0, 0, 0, 0.28);
+            text-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+            color: #ffffff;
+        }
+
+        .face.letter-face {
+            font-family: 'Cinzel', Georgia, serif;
+            font-size: calc(var(--size, 44px) * 0.54);
+        }
+
+        .face.symbol-face {
+            font-size: calc(var(--size, 44px) * 0.52);
+        }
+
+        /* Rotate the 4 faces around the horizontal X axis */
+        .face.front  { transform: rotateX(0deg)   translateZ(var(--half, 22px)); }
+        .face.top    { transform: rotateX(90deg)  translateZ(var(--half, 22px)); }
+        .face.back   { transform: rotateX(180deg) translateZ(var(--half, 22px)); }
+        .face.bottom { transform: rotateX(270deg) translateZ(var(--half, 22px)); }
+
+        /* Celebratory glow when all cubes settle */
+        .abacus-frame.revealed .face.letter-face {
+            box-shadow:
+                0 0 18px rgba(253, 224, 71, 0.55),
+                inset 0 2px 6px rgba(255, 255, 255, 0.55);
+            border-color: rgba(254, 240, 138, 0.85);
+        }
+
+        .subtitle-banner {
+            text-align: center;
+            font-family: 'Cinzel', Georgia, serif;
+            font-size: clamp(14px, 3.8vw, 18px);
+            letter-spacing: 0.16em;
+            color: #fde68a;
+            text-shadow: 0 0 14px rgba(251, 191, 36, 0.65);
+            opacity: 0;
+            transform: translateY(10px);
+            transition: opacity 0.8s ease, transform 0.8s ease;
+            margin-top: 8px;
+        }
+
+        .subtitle-banner.visible {
+            opacity: 1;
+            transform: translateY(0);
         }
     </style>
 </head>
 <body>
 
-    <!-- Layer 1: Revealed wish & abstract glowing artwork -->
-    <canvas id="bgCanvas"></canvas>
+    <canvas id="fxCanvas"></canvas>
 
-    <!-- Layer 2: Scratchable dark-gold / midnight-blue shimmering foil -->
-    <canvas id="foilCanvas"></canvas>
+    <div id="stage">
+        <div style="width: 100%; max-width: 560px; display: flex; flex-direction: column; align-items: center;">
+            <div id="abacusFrame" class="abacus-frame"></div>
+            <div id="subtitleBanner" class="subtitle-banner">WISHING YOU JOY, BRIGHTNESS &amp; SUCCESS</div>
+        </div>
+    </div>
 
-    <!-- Layer 3: Live sparkler & confetti particles -->
-    <canvas id="particleCanvas"></canvas>
-
-    <!-- Minimal Floating UI -->
     <div class="ui-layer">
-        <!-- Top Row: Progress, Sound & Reset -->
-        <div class="flex items-center justify-between w-full gap-2">
-            <!-- Subtle Progress Indicator -->
-            <div class="glass-pill px-3.5 py-2 rounded-full flex items-center gap-2.5 text-xs sm:text-sm font-medium">
-                <span id="statusDot" class="w-2 h-2 rounded-full bg-amber-300 shadow-[0_0_8px_rgba(252,211,77,0.9)]"></span>
-                <span id="progressText">0% Revealed</span>
+        <div class="top-row">
+            <div class="glass-pill" style="cursor: default;">
+                <span id="statusDot" class="status-dot"></span>
+                <span id="progressText">Ready to Spin</span>
             </div>
 
-            <!-- Right Controls -->
-            <div class="flex items-center gap-2">
-                <!-- Sound Toggle Button -->
-                <button id="soundBtn" class="glass-pill px-3 py-2 rounded-full flex items-center gap-1.5 text-xs sm:text-sm font-medium cursor-pointer" aria-label="Toggle Sound">
-                    <span id="soundIcon">🔊</span>
-                    <span class="hidden sm:inline" id="soundLabel">Sound On</span>
-                </button>
-
-                <!-- Reset Card Button -->
-                <button id="resetBtn" class="glass-pill px-4 py-2 rounded-full flex items-center gap-2 text-xs sm:text-sm font-medium cursor-pointer" aria-label="Reset Card">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
-                        <path d="M3 3v5h5"/>
-                    </svg>
-                    <span>Reset Card</span>
-                </button>
-            </div>
+            <button id="resetBtn" class="glass-pill" type="button" aria-label="Spin Again">
+                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
+                    <path d="M3 3v5h5"/>
+                </svg>
+                <span>Spin Again</span>
+            </button>
         </div>
 
-        <!-- Bottom Hint -->
-        <div class="flex justify-center w-full pb-2">
-            <div id="hintBadge" class="glass-pill hint-pulse px-5 py-2.5 rounded-full text-xs sm:text-sm tracking-wide text-amber-100/95 text-center">
-                Tap or drag your finger to reveal the wish...
+        <div class="bottom-row">
+            <div id="hintBadge" class="glass-pill hint-pulse">
+                Swipe anywhere to spin the colorful abacus! ✨
             </div>
         </div>
     </div>
 
     <script>
-        /**
-         * ============================================================
-         * CONFIGURATION - Easily customize your New Year wish here!
-         * ============================================================
-         */
-        const CONFIG = {
-            message: "HAPPY NEW YEAR 2027! ✨",
-            letterSpacing: 32,          // Distance (px) between letters when dragging
-            scratchRadius: 42,          // Radius of the erased foil circle
-            tapMoveThreshold: 12,       // Max px movement to count as a single tap
-            abstractSpacing: 28,        // Distance (px) between abstract designs after message completes
-            vibrateMs: 14,              // Gentle haptic pulse (ms) on Android
-            colors: [
-                "#FFD700", "#FFE596", "#FF9F43", "#FF6B6B",
-                "#54A0FF", "#A29BFE", "#55EFC4", "#FDCB6E"
-            ]
-        };
+        const ROWS = [
+            "HAPPY",
+            "NEW YEAR",
+            "2027 ✨"
+        ];
 
-        /**
-         * ============================================================
-         * STATE & CANVAS REFERENCES
-         * ============================================================
-         */
-        const bgCanvas = document.getElementById('bgCanvas');
-        const foilCanvas = document.getElementById('foilCanvas');
-        const particleCanvas = document.getElementById('particleCanvas');
+        // Vibrant jewel-tone gradients for the 3D dice
+        const PALETTES = [
+            "linear-gradient(135deg, #ff6b6b, #d63031)", // Coral Red
+            "linear-gradient(135deg, #feca57, #e67e22)", // Marigold Gold
+            "linear-gradient(135deg, #48dbfb, #0984e3)", // Sky Sapphire
+            "linear-gradient(135deg, #ff9ff3, #e84393)", // Rose Pink
+            "linear-gradient(135deg, #1dd1a1, #00b894)", // Emerald Mint
+            "linear-gradient(135deg, #a29bfe, #6c5ce7)", // Royal Violet
+            "linear-gradient(135deg, #fdcb6e, #e17055)", // Sunset Amber
+            "linear-gradient(135deg, #55efc4, #00cec9)"  // Turquoise
+        ];
 
-        const bgCtx = bgCanvas.getContext('2d');
-        const foilCtx = foilCanvas.getContext('2d');
-        const pCtx = particleCanvas.getContext('2d');
+        // Decorative symbols shown on the other faces of every die
+        const SYMBOLS = ["★", "✿", "✦", "◆", "❀", "♥", "☾", "❋", "❖", "✺"];
 
+        const frame = document.getElementById('abacusFrame');
+        const subtitleBanner = document.getElementById('subtitleBanner');
+        const statusDot = document.getElementById('statusDot');
         const progressText = document.getElementById('progressText');
         const hintBadge = document.getElementById('hintBadge');
-        const statusDot = document.getElementById('statusDot');
         const resetBtn = document.getElementById('resetBtn');
-        const soundBtn = document.getElementById('soundBtn');
-        const soundIcon = document.getElementById('soundIcon');
-        const soundLabel = document.getElementById('soundLabel');
 
-        const chars = Array.from(CONFIG.message);
-        const nonSpaceTotal = chars.filter(c => c.trim().length > 0).length;
+        const fxCanvas = document.getElementById('fxCanvas');
+        const ctx = fxCanvas.getContext('2d');
 
         let width = window.innerWidth;
         let height = window.innerHeight;
         let dpr = Math.min(window.devicePixelRatio || 1, 2);
 
-        // Interaction state
-        let isDrawing = false;
-        let pointerDownPos = null;
-        let lastStampPos = null;
-        let hasDraggedBeyondTap = false;
-        let charIndex = 0;
-        let messageComplete = false;
+        let beads = [];
         let particles = [];
-        let animationFrameId = null;
+        let isSpinning = false;
+        let isRevealed = false;
+        let swipeStart = null;
 
-        /**
-         * ============================================================
-         * SOUND (WEB AUDIO API) & HAPTIC VIBRATION
-         * ============================================================
-         */
-        let soundEnabled = true;
+        // Web Audio API (synchronous first-touch unlock)
         let audioCtx = null;
-        const pentatonicNotes = [523.25, 587.33, 659.25, 783.99, 880.00, 1046.50, 1174.66, 1318.51];
-        let noteIndex = 0;
-        let lastMoveSoundTime = 0;
+        let audioUnlocked = false;
+        const pentatonic = [523.25, 587.33, 659.25, 783.99, 880.00, 1046.50, 1174.66, 1318.51];
+        let noteIdx = 0;
 
-        function initAudio() {
+        function getAudioCtx() {
             if (!audioCtx) {
-                const AudioContext = window.AudioContext || window.webkitAudioContext;
-                if (AudioContext) audioCtx = new AudioContext();
+                const AC = window.AudioContext || window.webkitAudioContext;
+                if (!AC) return null;
+                audioCtx = new AC();
             }
-            if (audioCtx && audioCtx.state === 'suspended') {
-                audioCtx.resume();
-            }
+            return audioCtx;
         }
 
-        function playSparkleChime(isGrand = false) {
-            if (!soundEnabled || !audioCtx) return;
-            const now = audioCtx.currentTime;
-            const baseFreq = isGrand
-                ? pentatonicNotes[Math.floor(Math.random() * pentatonicNotes.length)] * 1.25
-                : pentatonicNotes[noteIndex % pentatonicNotes.length];
-            noteIndex++;
-
-            const osc = audioCtx.createOscillator();
-            const gain = audioCtx.createGain();
-
-            osc.type = isGrand ? 'triangle' : 'sine';
-            osc.frequency.setValueAtTime(baseFreq, now);
-            osc.frequency.exponentialRampToValueAtTime(baseFreq * 1.04, now + 0.2);
-
-            gain.gain.setValueAtTime(0.001, now);
-            gain.gain.exponentialRampToValueAtTime(isGrand ? 0.14 : 0.1, now + 0.02);
-            gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.42);
-
-            osc.connect(gain);
-            gain.connect(audioCtx.destination);
-            osc.start(now);
-            osc.stop(now + 0.45);
+        function unlockAudio() {
+            try {
+                const ac = getAudioCtx();
+                if (!ac) return;
+                if (ac.state === 'suspended') ac.resume();
+                if (!audioUnlocked) {
+                    const buf = ac.createBuffer(1, 1, 22050);
+                    const src = ac.createBufferSource();
+                    src.buffer = buf;
+                    src.connect(ac.destination);
+                    if (src.start) src.start(0);
+                    audioUnlocked = true;
+                }
+            } catch (e) {}
         }
 
-        function gentleVibrate(duration = CONFIG.vibrateMs) {
+        function playClack(pitchMult = 1) {
+            try {
+                const ac = getAudioCtx();
+                if (!ac) return;
+                if (ac.state === 'suspended') ac.resume();
+
+                const now = ac.currentTime;
+                const osc = ac.createOscillator();
+                const gain = ac.createGain();
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(320 * pitchMult, now);
+                osc.frequency.exponentialRampToValueAtTime(110 * pitchMult, now + 0.045);
+
+                gain.gain.setValueAtTime(0.08, now);
+                gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.05);
+
+                osc.connect(gain);
+                gain.connect(ac.destination);
+                osc.start(now);
+                osc.stop(now + 0.055);
+            } catch (e) {}
+        }
+
+        function playLockChime(isGrand = false) {
+            try {
+                const ac = getAudioCtx();
+                if (!ac) return;
+                if (ac.state === 'suspended') ac.resume();
+
+                const now = ac.currentTime;
+                const freqs = isGrand ? [523.25, 659.25, 783.99, 1046.50] : [pentatonic[noteIdx % pentatonic.length]];
+                noteIdx++;
+
+                freqs.forEach((f, idx) => {
+                    const osc = ac.createOscillator();
+                    const gain = ac.createGain();
+                    osc.type = isGrand ? 'triangle' : 'sine';
+                    const start = now + idx * 0.055;
+                    osc.frequency.setValueAtTime(f, start);
+                    gain.gain.setValueAtTime(0.001, start);
+                    gain.gain.exponentialRampToValueAtTime(isGrand ? 0.12 : 0.09, start + 0.02);
+                    gain.gain.exponentialRampToValueAtTime(0.0001, start + (isGrand ? 0.85 : 0.4));
+
+                    osc.connect(gain);
+                    gain.connect(ac.destination);
+                    osc.start(start);
+                    osc.stop(start + (isGrand ? 0.9 : 0.42));
+                });
+            } catch (e) {}
+        }
+
+        function vibrate(pattern) {
             if (navigator.vibrate) {
-                navigator.vibrate(duration);
+                try { navigator.vibrate(pattern); } catch (e) {}
             }
         }
 
-        // Reliably unlock Web Audio on the very first interaction anywhere
-        ['touchstart', 'pointerdown', 'pointerup', 'click'].forEach((evt) => {
-            window.addEventListener(evt, initAudio, { once: true, passive: true });
-        });
+        function computeSizes() {
+            const availW = Math.min(width - 78, 490);
+            const maxCols = 8; // "NEW YEAR" = 8 slots
+            const gap = Math.max(5, Math.min(10, Math.floor(availW * 0.018)));
+            const size = Math.max(30, Math.min(54, Math.floor((availW - gap * (maxCols - 1)) / maxCols)));
+            frame.style.setProperty('--size', `${size}px`);
+            frame.style.setProperty('--half', `${size / 2}px`);
+            frame.style.setProperty('--gap', `${gap}px`);
+        }
 
-        /**
-         * ============================================================
-         * CANVAS SIZING & FOIL GENERATION
-         * ============================================================
-         */
-        function resizeCanvases() {
-            width = window.innerWidth;
-            height = window.innerHeight;
-            dpr = Math.min(window.devicePixelRatio || 1, 2);
+        function buildAbacus() {
+            frame.innerHTML = '';
+            beads = [];
+            let colorIdx = 0;
 
-            [bgCanvas, foilCanvas, particleCanvas].forEach(c => {
-                c.width = width * dpr;
-                c.height = height * dpr;
-                c.style.width = `${width}px`;
-                c.style.height = `${height}px`;
+            ROWS.forEach((rowText, rowIdx) => {
+                const rowEl = document.createElement('div');
+                rowEl.className = 'abacus-row';
+
+                const rod = document.createElement('div');
+                rod.className = 'rod';
+                rowEl.appendChild(rod);
+
+                const chars = Array.from(rowText);
+                chars.forEach((ch, colIdx) => {
+                    const slot = document.createElement('div');
+
+                    if (ch === ' ') {
+                        slot.className = 'bead-slot spacer';
+                        rowEl.appendChild(slot);
+                        return;
+                    }
+
+                    slot.className = 'bead-slot';
+                    const cube = document.createElement('div');
+                    cube.className = 'cube';
+
+                    // Pick 3 random decorative symbols for top/back/bottom faces
+                    const sym1 = SYMBOLS[Math.floor(Math.random() * SYMBOLS.length)];
+                    const sym2 = SYMBOLS[Math.floor(Math.random() * SYMBOLS.length)];
+                    const sym3 = SYMBOLS[Math.floor(Math.random() * SYMBOLS.length)];
+
+                    const facesData = [
+                        { cls: 'front letter-face', txt: ch, bg: PALETTES[(colorIdx) % PALETTES.length] },
+                        { cls: 'top symbol-face', txt: sym1, bg: PALETTES[(colorIdx + 2) % PALETTES.length] },
+                        { cls: 'back symbol-face', txt: sym2, bg: PALETTES[(colorIdx + 4) % PALETTES.length] },
+                        { cls: 'bottom symbol-face', txt: sym3, bg: PALETTES[(colorIdx + 6) % PALETTES.length] }
+                    ];
+                    colorIdx++;
+
+                    facesData.forEach(fd => {
+                        const f = document.createElement('div');
+                        f.className = `face ${fd.cls}`;
+                        f.textContent = fd.txt;
+                        f.style.background = fd.bg;
+                        cube.appendChild(f);
+                    });
+
+                    // Start each die on a playful symbol face (90, 180, or 270 deg)
+                    const startAngle = [90, 180, 270][Math.floor(Math.random() * 3)];
+                    cube.style.transform = `rotateX(${startAngle}deg)`;
+
+                    slot.appendChild(cube);
+                    rowEl.appendChild(slot);
+
+                    beads.push({
+                        el: cube,
+                        slotEl: slot,
+                        rowIdx,
+                        colIdx,
+                        angle: startAngle
+                    });
+                });
+
+                frame.appendChild(rowEl);
             });
 
-            bgCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
-            foilCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
-            pCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
-
-            initCard();
+            computeSizes();
         }
 
-        function drawBackgroundBase() {
-            const grad = bgCtx.createRadialGradient(
-                width * 0.5, height * 0.45, 20,
-                width * 0.5, height * 0.5, Math.max(width, height) * 0.85
-            );
-            grad.addColorStop(0, '#161b33');
-            grad.addColorStop(0.55, '#0b0e1e');
-            grad.addColorStop(1, '#04060d');
-
-            bgCtx.globalCompositeOperation = 'source-over';
-            bgCtx.fillStyle = grad;
-            bgCtx.fillRect(0, 0, width, height);
-
-            for (let i = 0; i < 90; i++) {
-                const x = Math.random() * width;
-                const y = Math.random() * height;
-                const r = Math.random() * 1.4;
-                const alpha = 0.12 + Math.random() * 0.35;
-                bgCtx.beginPath();
-                bgCtx.arc(x, y, r, 0, Math.PI * 2);
-                bgCtx.fillStyle = `rgba(255, 232, 163, ${alpha})`;
-                bgCtx.fill();
-            }
-        }
-
-        function drawFoilOverlay() {
-            foilCtx.globalCompositeOperation = 'source-over';
-
-            const grad = foilCtx.createLinearGradient(0, 0, width, height);
-            grad.addColorStop(0, '#1a233a');
-            grad.addColorStop(0.28, '#2c2519');
-            grad.addColorStop(0.52, '#5c4723');
-            grad.addColorStop(0.75, '#1d263b');
-            grad.addColorStop(1, '#121826');
-
-            foilCtx.fillStyle = grad;
-            foilCtx.fillRect(0, 0, width, height);
-
-            foilCtx.save();
-            foilCtx.strokeStyle = 'rgba(255, 223, 128, 0.045)';
-            foilCtx.lineWidth = 1.5;
-            for (let i = -height; i < width + height; i += 14) {
-                foilCtx.beginPath();
-                foilCtx.moveTo(i, 0);
-                foilCtx.lineTo(i - height * 0.6, height);
-                foilCtx.stroke();
-            }
-            foilCtx.restore();
-
-            const sparkleCount = Math.floor((width * height) / 1400);
-            for (let i = 0; i < sparkleCount; i++) {
-                const x = Math.random() * width;
-                const y = Math.random() * height;
-                const r = Math.random() * 1.6;
-                const isGold = Math.random() > 0.25;
-                const alpha = 0.1 + Math.random() * 0.5;
-                foilCtx.beginPath();
-                foilCtx.arc(x, y, r, 0, Math.PI * 2);
-                foilCtx.fillStyle = isGold
-                    ? `rgba(250, 214, 117, ${alpha})`
-                    : `rgba(255, 255, 255, ${alpha * 0.75})`;
-                foilCtx.fill();
-            }
-
-            foilCtx.save();
-            foilCtx.translate(width / 2, height / 2);
-            foilCtx.textAlign = 'center';
-            foilCtx.textBaseline = 'middle';
-            foilCtx.font = '700 clamp(18px, 3vw, 28px) "Cinzel", serif';
-            foilCtx.fillStyle = 'rgba(250, 214, 117, 0.22)';
-            foilCtx.fillText('2027', 0, -14);
-            foilCtx.font = '400 12px "Inter", sans-serif';
-            foilCtx.letterSpacing = '3px';
-            foilCtx.fillStyle = 'rgba(250, 214, 117, 0.18)';
-            foilCtx.fillText('SCRATCH OR TAP', 0, 14);
-            foilCtx.restore();
-        }
-
-        function initCard() {
-            charIndex = 0;
-            noteIndex = 0;
-            messageComplete = false;
-            isDrawing = false;
-            pointerDownPos = null;
-            lastStampPos = null;
-            hasDraggedBeyondTap = false;
-            particles = [];
-
-            drawBackgroundBase();
-            drawFoilOverlay();
-            updateUI();
-        }
-
-        /**
-         * ============================================================
-         * UI PROGRESS UPDATES
-         * ============================================================
-         */
-        function updateUI() {
-            if (messageComplete) {
-                progressText.textContent = "Wish Revealed! ✨";
-                statusDot.className = "w-2 h-2 rounded-full bg-emerald-400 shadow-[0_0_10px_rgba(52,211,153,0.9)]";
-                hintBadge.textContent = "Keep tapping or drawing for glowing New Year art! ✨";
-                return;
-            }
-
-            const revealedNonSpace = chars
-                .slice(0, charIndex)
-                .filter(c => c.trim().length > 0).length;
-            const pct = Math.min(100, Math.round((revealedNonSpace / nonSpaceTotal) * 100));
-
-            progressText.textContent = `${pct}% Revealed`;
-            statusDot.className = "w-2 h-2 rounded-full bg-amber-300 shadow-[0_0_8px_rgba(252,211,77,0.9)]";
-
-            if (charIndex === 0) {
-                hintBadge.textContent = "Tap or drag your finger to reveal the wish...";
-            } else {
-                const remaining = nonSpaceTotal - revealedNonSpace;
-                hintBadge.textContent = `${remaining} letter${remaining === 1 ? '' : 's'} left — keep going!`;
-            }
-        }
-
-        /**
-         * ============================================================
-         * SCRATCHING, TEXT-ON-PATH & ABSTRACT DESIGNS
-         * ============================================================
-         */
-        function scratchCircle(x, y, radius = CONFIG.scratchRadius) {
-            foilCtx.save();
-            foilCtx.globalCompositeOperation = 'destination-out';
-
-            const grad = foilCtx.createRadialGradient(x, y, radius * 0.25, x, y, radius);
-            grad.addColorStop(0, 'rgba(0,0,0,1)');
-            grad.addColorStop(0.7, 'rgba(0,0,0,0.92)');
-            grad.addColorStop(1, 'rgba(0,0,0,0)');
-
-            foilCtx.fillStyle = grad;
-            foilCtx.beginPath();
-            foilCtx.arc(x, y, radius, 0, Math.PI * 2);
-            foilCtx.fill();
-            foilCtx.restore();
-        }
-
-        function scratchSegment(x1, y1, x2, y2, radius = CONFIG.scratchRadius * 0.85) {
-            const dist = Math.hypot(x2 - x1, y2 - y1);
-            const steps = Math.max(1, Math.ceil(dist / 8));
-            for (let i = 0; i <= steps; i++) {
-                const t = i / steps;
-                scratchCircle(x1 + (x2 - x1) * t, y1 + (y2 - y1) * t, radius);
-            }
-        }
-
-        function stampNextLetter(x, y, angle = 0) {
-            if (charIndex >= chars.length) {
-                messageComplete = true;
-                updateUI();
-                drawAbstractDesign(x, y, angle);
-                return;
-            }
-
-            const ch = chars[charIndex];
-            charIndex++;
-
-            if (ch.trim().length > 0) {
-                bgCtx.save();
-                bgCtx.translate(x, y);
-
-                let readableAngle = angle;
-                if (readableAngle > Math.PI / 2 || readableAngle < -Math.PI / 2) {
-                    readableAngle += Math.PI;
-                }
-                bgCtx.rotate(readableAngle);
-
-                const isEmoji = /[\u2700-\u27BF]|[\uE000-\uF8FF]|\u200D|[\uD83C-\uDBFF\uDC00-\uDFFF]/.test(ch);
-                bgCtx.font = isEmoji
-                    ? '28px sans-serif'
-                    : '900 30px "Cinzel", Georgia, serif';
-                bgCtx.textAlign = 'center';
-                bgCtx.textBaseline = 'middle';
-
-                const color = CONFIG.colors[(charIndex - 1) % 3];
-                bgCtx.shadowColor = '#FFD700';
-                bgCtx.shadowBlur = 16;
-                bgCtx.fillStyle = color;
-                bgCtx.fillText(ch, 0, 0);
-
-                bgCtx.shadowBlur = 4;
-                bgCtx.fillStyle = '#FFF9E6';
-                bgCtx.fillText(ch, 0, 0);
-
-                bgCtx.restore();
-            }
-
-            if (charIndex >= chars.length) {
-                messageComplete = true;
-                spawnBurst(x, y, 32, true);
-                playSparkleChime(true);
-                gentleVibrate(60);
-            } else {
-                spawnBurst(x, y, 9, false);
-                playSparkleChime(false);
-                gentleVibrate(CONFIG.vibrateMs);
-            }
-
-            updateUI();
-        }
-
-        function drawAbstractDesign(x, y, angle = 0) {
-            const type = Math.floor(Math.random() * 5);
-            const color = CONFIG.colors[Math.floor(Math.random() * CONFIG.colors.length)];
-            const size = 14 + Math.random() * 18;
-
-            bgCtx.save();
-            bgCtx.translate(x, y);
-            bgCtx.rotate(angle + Math.random() * Math.PI);
-            bgCtx.shadowColor = color;
-            bgCtx.shadowBlur = 18;
-
-            if (type === 0) {
-                bgCtx.fillStyle = color;
-                bgCtx.beginPath();
-                for (let i = 0; i < 8; i++) {
-                    const r = i % 2 === 0 ? size : size * 0.25;
-                    const a = (i * Math.PI) / 4;
-                    if (i === 0) bgCtx.moveTo(Math.cos(a) * r, Math.sin(a) * r);
-                    else bgCtx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
-                }
-                bgCtx.closePath();
-                bgCtx.fill();
-            } else if (type === 1) {
-                bgCtx.strokeStyle = color;
-                bgCtx.lineWidth = 1.8;
-                const rays = 8 + Math.floor(Math.random() * 5);
-                for (let i = 0; i < rays; i++) {
-                    const a = (i / rays) * Math.PI * 2;
-                    bgCtx.beginPath();
-                    bgCtx.moveTo(Math.cos(a) * (size * 0.2), Math.sin(a) * (size * 0.2));
-                    bgCtx.lineTo(Math.cos(a) * size, Math.sin(a) * size);
-                    bgCtx.stroke();
-                }
-            } else if (type === 2) {
-                bgCtx.strokeStyle = color;
-                bgCtx.lineWidth = 2;
-                bgCtx.beginPath();
-                bgCtx.arc(0, 0, size * 0.85, 0, Math.PI * 2);
-                bgCtx.stroke();
-
-                bgCtx.lineWidth = 1.2;
-                bgCtx.beginPath();
-                bgCtx.arc(0, 0, size * 0.42, 0, Math.PI * 2);
-                bgCtx.stroke();
-            } else if (type === 3) {
-                bgCtx.strokeStyle = color;
-                bgCtx.lineWidth = 2.4;
-                bgCtx.lineCap = 'round';
-                bgCtx.beginPath();
-                bgCtx.moveTo(-size, -size * 0.4);
-                bgCtx.bezierCurveTo(-size * 0.3, size, size * 0.3, -size, size, size * 0.4);
-                bgCtx.stroke();
-            } else {
-                for (let i = 0; i < 4; i++) {
-                    const ox = (Math.random() - 0.5) * size * 1.4;
-                    const oy = (Math.random() - 0.5) * size * 1.4;
-                    const r = 3 + Math.random() * 4;
-                    bgCtx.fillStyle = CONFIG.colors[Math.floor(Math.random() * CONFIG.colors.length)];
-                    bgCtx.beginPath();
-                    bgCtx.moveTo(ox, oy - r);
-                    bgCtx.lineTo(ox + r, oy);
-                    bgCtx.lineTo(ox, oy + r);
-                    bgCtx.lineTo(ox - r, oy);
-                    bgCtx.closePath();
-                    bgCtx.fill();
-                }
-            }
-
-            bgCtx.restore();
-            spawnBurst(x, y, 7, false);
-            playSparkleChime(true);
-            gentleVibrate(10);
-        }
-
-        /**
-         * ============================================================
-         * LIVE SPARKLER / CONFETTI PARTICLE SYSTEM
-         * ============================================================
-         */
-        function spawnBurst(x, y, count = 6, isGrand = false) {
+        function spawnConfetti(x, y, count = 28) {
+            const colors = ["#fde047", "#ff6b6b", "#48dbfb", "#ff9ff3", "#1dd1a1", "#a29bfe", "#ffffff"];
             for (let i = 0; i < count; i++) {
-                const angle = Math.random() * Math.PI * 2;
-                const speed = (isGrand ? 2.5 : 0.8) + Math.random() * (isGrand ? 5.5 : 2.8);
+                const ang = Math.random() * Math.PI * 2;
+                const spd = 2.2 + Math.random() * 6.2;
                 particles.push({
                     x,
                     y,
-                    vx: Math.cos(angle) * speed,
-                    vy: Math.sin(angle) * speed - (isGrand ? 1.2 : 0.2),
-                    size: 1.5 + Math.random() * (isGrand ? 3.5 : 2.2),
-                    color: CONFIG.colors[Math.floor(Math.random() * CONFIG.colors.length)],
+                    vx: Math.cos(ang) * spd,
+                    vy: Math.sin(ang) * spd - 2.2,
+                    size: 3 + Math.random() * 5,
+                    color: colors[Math.floor(Math.random() * colors.length)],
                     alpha: 1,
-                    decay: 0.018 + Math.random() * 0.022
+                    decay: 0.012 + Math.random() * 0.014,
+                    rot: Math.random() * Math.PI * 2,
+                    rotV: (Math.random() - 0.5) * 0.25
                 });
             }
         }
 
-        function animateParticles() {
-            pCtx.clearRect(0, 0, width, height);
+        function triggerSpin(direction = 1) {
+            if (isSpinning) return;
+            unlockAudio();
+            isSpinning = true;
+            isRevealed = false;
 
+            frame.classList.remove('revealed');
+            subtitleBanner.classList.remove('visible');
+            statusDot.className = 'status-dot spinning';
+            progressText.textContent = 'Spinning...';
+            hintBadge.textContent = 'Rotating the abacus dice...';
+
+            vibrate(25);
+
+            // Rapid tactile clacks during the spin
+            const tickIntervals = [80, 170, 260, 360, 480, 620, 780, 960];
+            tickIntervals.forEach((delay, i) => {
+                setTimeout(() => {
+                    playClack(0.9 + (i % 4) * 0.12);
+                    vibrate(10);
+                }, delay);
+            });
+
+            let maxEndTime = 0;
+            beads.forEach((bead, idx) => {
+                const delay = bead.rowIdx * 160 + bead.colIdx * 75;
+                const fullSpins = 4 + bead.rowIdx + Math.floor(Math.random() * 2);
+                const duration = 1350 + bead.rowIdx * 320 + bead.colIdx * 90;
+
+                // Land cleanly on 0deg (mod 360) so the letter face points straight at the user
+                const targetAngle = direction * fullSpins * 360;
+                bead.angle = targetAngle;
+
+                bead.el.style.transition = `transform ${duration}ms cubic-bezier(0.16, 0.88, 0.26, 1) ${delay}ms`;
+                bead.el.style.transform = `rotateX(${targetAngle}deg)`;
+
+                // Soft chime when each bead settles
+                const endTime = delay + duration;
+                if (endTime > maxEndTime) maxEndTime = endTime;
+
+                setTimeout(() => {
+                    if (bead.colIdx === 0 || bead.colIdx === 2 || bead.colIdx === 4) {
+                        playLockChime(false);
+                        vibrate(12);
+                    }
+                    const rect = bead.slotEl.getBoundingClientRect();
+                    spawnConfetti(rect.left + rect.width / 2, rect.top + rect.height / 2, 5);
+                }, endTime);
+            });
+
+            // Grand Finale when all dice stop
+            setTimeout(() => {
+                isSpinning = false;
+                isRevealed = true;
+                frame.classList.add('revealed');
+                subtitleBanner.classList.add('visible');
+                statusDot.className = 'status-dot complete';
+                progressText.textContent = 'Happy New Year 2027! ✨';
+                hintBadge.textContent = 'Swipe again to re-spin the abacus! ✨';
+
+                playLockChime(true);
+                vibrate([40, 60, 70]);
+                spawnConfetti(width * 0.5, height * 0.45, 75);
+            }, maxEndTime + 60);
+        }
+
+        function resetToSymbols() {
+            if (isSpinning) return;
+            unlockAudio();
+            playClack(1.1);
+            vibrate(16);
+
+            frame.classList.remove('revealed');
+            subtitleBanner.classList.remove('visible');
+            statusDot.className = 'status-dot';
+            progressText.textContent = 'Ready to Spin';
+            hintBadge.textContent = 'Swipe anywhere to spin the colorful abacus! ✨';
+            isRevealed = false;
+
+            beads.forEach(bead => {
+                const restAngle = [90, 180, 270][Math.floor(Math.random() * 3)];
+                bead.el.style.transition = 'transform 600ms cubic-bezier(0.22, 1, 0.36, 1)';
+                bead.el.style.transform = `rotateX(${restAngle}deg)`;
+                bead.angle = restAngle;
+            });
+        }
+
+        // Swipe handling anywhere on screen
+        window.addEventListener('pointerdown', (e) => {
+            if (e.target.closest('#resetBtn')) return;
+            unlockAudio();
+            swipeStart = { x: e.clientX, y: e.clientY, t: Date.now() };
+        });
+
+        window.addEventListener('pointerup', (e) => {
+            if (!swipeStart) return;
+            const dx = e.clientX - swipeStart.x;
+            const dy = e.clientY - swipeStart.y;
+            const dist = Math.hypot(dx, dy);
+            swipeStart = null;
+
+            if (dist >= 18) {
+                const dir = dy < 0 ? 1 : -1;
+                triggerSpin(dir);
+            }
+        });
+
+        // Fallback click/tap on button
+        resetBtn.addEventListener('click', () => {
+            if (isRevealed) {
+                triggerSpin(1);
+            } else {
+                triggerSpin(1);
+            }
+        });
+
+        function resizeCanvas() {
+            width = window.innerWidth;
+            height = window.innerHeight;
+            dpr = Math.min(window.devicePixelRatio || 1, 2);
+            fxCanvas.width = width * dpr;
+            fxCanvas.height = height * dpr;
+            fxCanvas.style.width = `${width}px`;
+            fxCanvas.style.height = `${height}px`;
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            computeSizes();
+        }
+
+        function animateFX() {
+            ctx.clearRect(0, 0, width, height);
             for (let i = particles.length - 1; i >= 0; i--) {
                 const p = particles[i];
                 p.x += p.vx;
                 p.y += p.vy;
-                p.vy += 0.05;
+                p.vy += 0.14;
+                p.rot += p.rotV;
                 p.alpha -= p.decay;
 
                 if (p.alpha <= 0) {
@@ -588,130 +672,22 @@
                     continue;
                 }
 
-                pCtx.save();
-                pCtx.globalAlpha = p.alpha;
-                pCtx.fillStyle = p.color;
-                pCtx.shadowColor = p.color;
-                pCtx.shadowBlur = 8;
-                pCtx.beginPath();
-                pCtx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
-                pCtx.fill();
-                pCtx.restore();
+                ctx.save();
+                ctx.globalAlpha = p.alpha;
+                ctx.translate(p.x, p.y);
+                ctx.rotate(p.rot);
+                ctx.fillStyle = p.color;
+                ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.7);
+                ctx.restore();
             }
-
-            animationFrameId = requestAnimationFrame(animateParticles);
+            requestAnimationFrame(animateFX);
         }
 
-        /**
-         * ============================================================
-         * POINTER EVENT HANDLERS (Tap vs. Drag)
-         * ============================================================
-         */
-        function getPointerPos(e) {
-            const rect = foilCanvas.getBoundingClientRect();
-            return {
-                x: e.clientX - rect.left,
-                y: e.clientY - rect.top
-            };
-        }
+        window.addEventListener('resize', resizeCanvas);
 
-        foilCanvas.addEventListener('pointerdown', (e) => {
-            initAudio();
-            foilCanvas.setPointerCapture(e.pointerId);
-            const pos = getPointerPos(e);
-
-            isDrawing = true;
-            hasDraggedBeyondTap = false;
-            pointerDownPos = { ...pos };
-            lastStampPos = { ...pos };
-
-            scratchCircle(pos.x, pos.y, CONFIG.scratchRadius * 0.7);
-            spawnBurst(pos.x, pos.y, 6, false);
-            gentleVibrate(10);
-        });
-
-        foilCanvas.addEventListener('pointermove', (e) => {
-            if (!isDrawing || !pointerDownPos || !lastStampPos) return;
-            const pos = getPointerPos(e);
-
-            const totalMove = Math.hypot(pos.x - pointerDownPos.x, pos.y - pointerDownPos.y);
-            if (totalMove > CONFIG.tapMoveThreshold) {
-                hasDraggedBeyondTap = true;
-            }
-
-            scratchSegment(lastStampPos.x, lastStampPos.y, pos.x, pos.y);
-
-            // Live sparkle trail continuously follows finger movement
-            spawnBurst(pos.x, pos.y, 2, false);
-
-            // Gentle soft chime if moving even before the next letter threshold
-            const now = Date.now();
-            if (now - lastMoveSoundTime > 120) {
-                playSparkleChime(false);
-                lastMoveSoundTime = now;
-            }
-
-            const distFromLastStamp = Math.hypot(pos.x - lastStampPos.x, pos.y - lastStampPos.y);
-            const requiredSpacing = messageComplete ? CONFIG.abstractSpacing : CONFIG.letterSpacing;
-
-            if (distFromLastStamp >= requiredSpacing) {
-                const angle = Math.atan2(pos.y - lastStampPos.y, pos.x - lastStampPos.x);
-
-                if (messageComplete) {
-                    drawAbstractDesign(pos.x, pos.y, angle);
-                } else {
-                    stampNextLetter(pos.x, pos.y, angle);
-                }
-                lastStampPos = { ...pos };
-            }
-        });
-
-        function handlePointerEnd(e) {
-            if (!isDrawing) return;
-            const pos = getPointerPos(e);
-
-            if (!hasDraggedBeyondTap) {
-                scratchCircle(pos.x, pos.y, CONFIG.scratchRadius);
-                if (messageComplete) {
-                    drawAbstractDesign(pos.x, pos.y, Math.random() * Math.PI * 2);
-                } else {
-                    stampNextLetter(pos.x, pos.y, 0);
-                }
-            }
-
-            isDrawing = false;
-            pointerDownPos = null;
-            lastStampPos = null;
-            hasDraggedBeyondTap = false;
-        }
-
-        foilCanvas.addEventListener('pointerup', handlePointerEnd);
-        foilCanvas.addEventListener('pointercancel', handlePointerEnd);
-
-        /**
-         * ============================================================
-         * CONTROLS & INITIALIZATION
-         * ============================================================
-         */
-        soundBtn.addEventListener('click', () => {
-            initAudio();
-            soundEnabled = !soundEnabled;
-            soundIcon.textContent = soundEnabled ? '🔊' : '🔇';
-            soundLabel.textContent = soundEnabled ? 'Sound On' : 'Muted';
-        });
-
-        resetBtn.addEventListener('click', () => {
-            initCard();
-        });
-
-        window.addEventListener('resize', () => {
-            resizeCanvases();
-        });
-
-        window.onload = function () {
-            resizeCanvases();
-            animateParticles();
-        };
+        buildAbacus();
+        resizeCanvas();
+        animateFX();
     </script>
 </body>
 </html>
