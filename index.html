@@ -21,7 +21,7 @@
             width: 100%;
             height: 100%;
             overflow: hidden;
-            background: #0b1020;
+            background: radial-gradient(circle at 50% 45%, #111827 0%, #070b14 65%, #03050a 100%);
             font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
             touch-action: none;
         }
@@ -71,10 +71,10 @@
             border-radius: 9999px;
             font-size: 13px;
             font-weight: 500;
-            background: rgba(15, 23, 42, 0.62);
+            background: rgba(15, 23, 42, 0.55);
             backdrop-filter: blur(12px);
             -webkit-backdrop-filter: blur(12px);
-            border: 1px solid rgba(255, 255, 255, 0.22);
+            border: 1px solid rgba(255, 255, 255, 0.2);
             box-shadow: 0 8px 32px rgba(0, 0, 0, 0.35);
             color: #f8fafc;
             cursor: pointer;
@@ -82,8 +82,8 @@
         }
 
         .glass-pill:hover {
-            background: rgba(30, 41, 59, 0.78);
-            border-color: rgba(255, 255, 255, 0.42);
+            background: rgba(30, 41, 59, 0.72);
+            border-color: rgba(255, 255, 255, 0.38);
             transform: translateY(-1px);
         }
 
@@ -95,18 +95,18 @@
             width: 8px;
             height: 8px;
             border-radius: 50%;
-            background: #fcd34d;
-            box-shadow: 0 0 8px rgba(252, 211, 77, 0.9);
+            background: #60a5fa;
+            box-shadow: 0 0 8px rgba(96, 165, 250, 0.9);
             transition: background 0.3s ease, box-shadow 0.3s ease;
         }
 
         .status-dot.complete {
-            background: #34d399;
-            box-shadow: 0 0 10px rgba(52, 211, 153, 0.95);
+            background: #fcd34d;
+            box-shadow: 0 0 10px rgba(252, 211, 77, 0.95);
         }
 
         @keyframes pulseSlow {
-            0%, 100% { opacity: 0.72; }
+            0%, 100% { opacity: 0.7; }
             50% { opacity: 1; }
         }
 
@@ -120,13 +120,13 @@
 </head>
 <body>
 
-    <canvas id="sceneCanvas"></canvas>
+    <canvas id="gameCanvas"></canvas>
 
     <div class="ui-layer">
         <div class="top-row">
             <div class="glass-pill" style="cursor: default;">
                 <span id="statusDot" class="status-dot"></span>
-                <span id="progressText">0% Revealed</span>
+                <span id="progressText">0 / 18 Popped</span>
             </div>
 
             <button id="resetBtn" class="glass-pill" type="button" aria-label="Replay">
@@ -140,32 +140,30 @@
 
         <div class="bottom-row">
             <div id="hintBadge" class="glass-pill hint-pulse">
-                Move your finger — watch every pair of eyes follow you!
+                Tap the floating bubble!
             </div>
         </div>
     </div>
 
     <script>
-        const CONFIG = {
-            message: "HAPPY NEW YEAR 2027! ✨",
-            letterSpacing: 34,
-            vibrateMs: 12,
-            sparkleColors: ["#FDE68A", "#FCD34D", "#FFFFFF", "#BAE6FD", "#F9A8D4"]
-        };
-
-        const SKIN_PALETTES = [
-            { base: "#F2C9AC", light: "#FDE3CE", shade: "#C99372", lip: "#C87D75" },
-            { base: "#E2AF8A", light: "#F4CEB0", shade: "#B37A55", lip: "#B56A61" },
-            { base: "#C68B63", light: "#DFA780", shade: "#945D3A", lip: "#9C564C" },
-            { base: "#9C6440", light: "#B87E58", shade: "#6E4124", lip: "#7D423A" },
-            { base: "#EBBFA0", light: "#FBE0CB", shade: "#BF8867", lip: "#C2756E" }
+        const LINES = [
+            "HAPPY",
+            "NEW YEAR",
+            "2027! ✨"
         ];
 
-        const HAIR_COLORS = ["#1C1718", "#342219", "#5B3B25", "#2B303A", "#7A4F2C", "#422316"];
-        const IRIS_COLORS = ["#5C3A21", "#3B2818", "#4F6D4A", "#3B6285", "#7B542E", "#2C1E14"];
-        const SHIRT_COLORS = ["#2C4B7A", "#6D3B5E", "#2F6655", "#4D4073", "#8A5328", "#2B6275", "#7A3035"];
+        // Build list of only non-space characters to reveal via bubbles
+        const letterItems = [];
+        LINES.forEach((line, rowIdx) => {
+            const chars = Array.from(line);
+            chars.forEach((ch, colIdx) => {
+                if (ch.trim().length > 0) {
+                    letterItems.push({ ch, rowIdx, colIdx, lineLen: chars.length });
+                }
+            });
+        });
 
-        const canvas = document.getElementById('sceneCanvas');
+        const canvas = document.getElementById('gameCanvas');
         const ctx = canvas.getContext('2d');
 
         const progressText = document.getElementById('progressText');
@@ -173,29 +171,29 @@
         const statusDot = document.getElementById('statusDot');
         const resetBtn = document.getElementById('resetBtn');
 
-        const chars = Array.from(CONFIG.message);
-        const nonSpaceTotal = chars.filter(c => c.trim().length > 0).length;
-
         let width = window.innerWidth;
         let height = window.innerHeight;
         let dpr = Math.min(window.devicePixelRatio || 1, 2);
 
-        let faces = [];
         let revealedLetters = [];
-        let sparkles = [];
+        let particles = [];
+        let bubble = null;
+        let currentIdx = 0;
+        let isHoldingBubble = false;
+        let heldPos = null;
+        let arranging = false;
+        let complete = false;
+        let timeTick = 0;
 
-        let pointer = { x: width / 2, y: height / 2 };
-        let lastStampPos = null;
-        let isDrawing = false;
-        let charIndex = 0;
-        let messageComplete = false;
+        const COLORS = [
+            "#FDE68A", "#FCD34D", "#BAE6FD", "#F9A8D4", "#A7F3D0", "#FFFFFF"
+        ];
 
-        // Web Audio API (synchronous first-touch unlock & chime)
+        // Web Audio API (synchronous first-touch unlock & bubble pop chime)
         let audioCtx = null;
         let audioUnlocked = false;
         const pentatonicNotes = [523.25, 587.33, 659.25, 783.99, 880.00, 1046.50, 1174.66, 1318.51];
         let noteIndex = 0;
-        let lastMoveSoundTime = 0;
 
         function getAudioContext() {
             if (!audioCtx) {
@@ -206,7 +204,7 @@
             return audioCtx;
         }
 
-        function playChime(isGrand = false) {
+        function playPopChime(isGrand = false) {
             try {
                 const ac = getAudioContext();
                 if (!ac) return;
@@ -230,53 +228,23 @@
                 const osc = ac.createOscillator();
                 const gain = ac.createGain();
                 osc.type = isGrand ? 'triangle' : 'sine';
-                osc.frequency.setValueAtTime(baseFreq, now);
-                osc.frequency.exponentialRampToValueAtTime(baseFreq * 1.03, now + 0.18);
+                osc.frequency.setValueAtTime(baseFreq * 0.85, now);
+                osc.frequency.exponentialRampToValueAtTime(baseFreq * 1.15, now + 0.09);
 
                 gain.gain.setValueAtTime(0.001, now);
-                gain.gain.exponentialRampToValueAtTime(isGrand ? 0.14 : 0.08, now + 0.02);
-                gain.gain.exponentialRampToValueAtTime(0.0001, now + (isGrand ? 0.55 : 0.35));
+                gain.gain.exponentialRampToValueAtTime(isGrand ? 0.16 : 0.12, now + 0.015);
+                gain.gain.exponentialRampToValueAtTime(0.0001, now + (isGrand ? 0.6 : 0.35));
 
                 osc.connect(gain);
                 gain.connect(ac.destination);
                 osc.start(now);
-                osc.stop(now + (isGrand ? 0.6 : 0.38));
+                osc.stop(now + (isGrand ? 0.65 : 0.4));
             } catch (err) {}
         }
 
-        function gentleVibrate(ms = CONFIG.vibrateMs) {
+        function gentleVibrate(ms = 14) {
             if (navigator.vibrate) {
                 try { navigator.vibrate(ms); } catch (err) {}
-            }
-        }
-
-        function buildFacesGrid() {
-            faces = [];
-            const cellSize = Math.max(96, Math.min(132, width / 3.8));
-            const cols = Math.max(3, Math.floor(width / cellSize));
-            const rows = Math.max(4, Math.floor((height - 40) / cellSize));
-
-            const spacingX = width / cols;
-            const spacingY = height / rows;
-
-            for (let r = 0; r < rows; r++) {
-                for (let c = 0; c < cols; c++) {
-                    const cx = c * spacingX + spacingX / 2;
-                    const cy = r * spacingY + spacingY / 2;
-                    const radius = Math.min(spacingX, spacingY) * 0.36;
-
-                    faces.push({
-                        x: cx,
-                        y: cy,
-                        r: radius,
-                        skin: SKIN_PALETTES[Math.floor(Math.random() * SKIN_PALETTES.length)],
-                        hair: HAIR_COLORS[Math.floor(Math.random() * HAIR_COLORS.length)],
-                        iris: IRIS_COLORS[Math.floor(Math.random() * IRIS_COLORS.length)],
-                        shirt: SHIRT_COLORS[Math.floor(Math.random() * SHIRT_COLORS.length)],
-                        hairStyle: Math.floor(Math.random() * 3), // 0: parted short, 1: soft wavy, 2: shoulder bob
-                        hasGlasses: Math.random() < 0.25
-                    });
-                }
             }
         }
 
@@ -291,330 +259,136 @@
             canvas.style.height = `${height}px`;
             ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-            pointer.x = width / 2;
-            pointer.y = height / 2;
-            buildFacesGrid();
-        }
-
-        function drawAlmondEye(ex, eyeY, eyeW, eyeH, faceX, faceY, irisColor, skinShade) {
-            ctx.save();
-
-            // Upper eyelid crease shadow
-            ctx.beginPath();
-            ctx.moveTo(ex - eyeW * 1.05, eyeY - eyeH * 0.35);
-            ctx.quadraticCurveTo(ex, eyeY - eyeH * 1.75, ex + eyeW * 1.05, eyeY - eyeH * 0.35);
-            ctx.strokeStyle = skinShade;
-            ctx.globalAlpha = 0.45;
-            ctx.lineWidth = 1.4;
-            ctx.stroke();
-            ctx.globalAlpha = 1;
-
-            // Define almond eyelid clipping path
-            ctx.beginPath();
-            ctx.moveTo(ex - eyeW, eyeY);
-            ctx.quadraticCurveTo(ex, eyeY - eyeH * 1.35, ex + eyeW, eyeY);
-            ctx.quadraticCurveTo(ex, eyeY + eyeH * 1.15, ex - eyeW, eyeY);
-            ctx.closePath();
-
-            // Softly shaded sclera (eye white)
-            const scleraGrad = ctx.createRadialGradient(ex, eyeY, eyeH * 0.1, ex, eyeY, eyeW);
-            scleraGrad.addColorStop(0, '#FFFFFF');
-            scleraGrad.addColorStop(0.78, '#F1F5F9');
-            scleraGrad.addColorStop(1, '#CBD5E1');
-            ctx.fillStyle = scleraGrad;
-            ctx.fill();
-
-            // Clip iris & pupil INSIDE the eyelid shape
-            ctx.save();
-            ctx.clip();
-
-            const dx = pointer.x - (faceX + ex);
-            const dy = pointer.y - (faceY + eyeY);
-            const angle = Math.atan2(dy, dx);
-            const dist = Math.hypot(dx, dy);
-
-            const maxShiftX = eyeW * 0.38;
-            const maxShiftY = eyeH * 0.32;
-            const shiftFactor = Math.min(1, dist / 90);
-            const px = ex + Math.cos(angle) * maxShiftX * shiftFactor;
-            const py = eyeY + Math.sin(angle) * maxShiftY * shiftFactor;
-
-            const irisR = eyeH * 0.88;
-            const irisGrad = ctx.createRadialGradient(px, py, irisR * 0.25, px, py, irisR);
-            irisGrad.addColorStop(0, irisColor);
-            irisGrad.addColorStop(0.72, irisColor);
-            irisGrad.addColorStop(1, '#0F172A');
-
-            ctx.beginPath();
-            ctx.arc(px, py, irisR, 0, Math.PI * 2);
-            ctx.fillStyle = irisGrad;
-            ctx.fill();
-
-            // Pupil
-            const pupilR = irisR * 0.48;
-            ctx.beginPath();
-            ctx.arc(px, py, pupilR, 0, Math.PI * 2);
-            ctx.fillStyle = '#090D16';
-            ctx.fill();
-
-            // Realistic corneal glint
-            ctx.beginPath();
-            ctx.arc(px - irisR * 0.32, py - irisR * 0.32, irisR * 0.24, 0, Math.PI * 2);
-            ctx.fillStyle = 'rgba(255, 255, 255, 0.92)';
-            ctx.fill();
-
-            ctx.restore(); // end clip
-
-            // Upper lash line (darker & slightly thicker for realism)
-            ctx.beginPath();
-            ctx.moveTo(ex - eyeW * 1.04, eyeY + eyeH * 0.05);
-            ctx.quadraticCurveTo(ex, eyeY - eyeH * 1.4, ex + eyeW * 1.04, eyeY + eyeH * 0.05);
-            ctx.strokeStyle = 'rgba(24, 18, 18, 0.85)';
-            ctx.lineWidth = 2.1;
-            ctx.lineCap = 'round';
-            ctx.stroke();
-
-            // Subtle lower rim
-            ctx.beginPath();
-            ctx.moveTo(ex - eyeW * 0.88, eyeY + eyeH * 0.08);
-            ctx.quadraticCurveTo(ex, eyeY + eyeH * 1.15, ex + eyeW * 0.88, eyeY + eyeH * 0.08);
-            ctx.strokeStyle = 'rgba(80, 50, 45, 0.32)';
-            ctx.lineWidth = 1;
-            ctx.stroke();
-
-            ctx.restore();
-        }
-
-        function drawFace(f) {
-            const { x, y, r, skin, hair, iris, shirt, hairStyle, hasGlasses } = f;
-
-            ctx.save();
-            ctx.translate(x, y);
-
-            // Soft circular portrait vignette aura
-            const aura = ctx.createRadialGradient(0, 0, r * 0.4, 0, 0, r * 1.25);
-            aura.addColorStop(0, 'rgba(255, 255, 255, 0.08)');
-            aura.addColorStop(1, 'rgba(255, 255, 255, 0)');
-            ctx.fillStyle = aura;
-            ctx.beginPath();
-            ctx.arc(0, 0, r * 1.25, 0, Math.PI * 2);
-            ctx.fill();
-
-            // Back hair for shoulder bob
-            if (hairStyle === 2) {
-                ctx.beginPath();
-                ctx.arc(0, -r * 0.08, r * 0.94, Math.PI * 0.88, Math.PI * 2.12);
-                ctx.lineTo(r * 0.9, r * 0.72);
-                ctx.quadraticCurveTo(0, r * 0.82, -r * 0.9, r * 0.72);
-                ctx.closePath();
-                ctx.fillStyle = hair;
-                ctx.fill();
+            computeFinalTargets();
+            if (!bubble && currentIdx < letterItems.length) {
+                spawnBubble();
             }
+        }
 
-            // Neck & shoulders with shading
-            ctx.beginPath();
-            ctx.arc(0, r * 1.08, r * 0.72, Math.PI, 0, false);
-            ctx.fillStyle = shirt;
-            ctx.fill();
+        function computeFinalTargets() {
+            const lineHeight = Math.min(72, Math.max(46, height * 0.105));
+            const startY = height * 0.5 - ((LINES.length - 1) * lineHeight) / 2;
+            const maxCharSpacing = Math.min(44, Math.max(24, width / 10.5));
 
-            ctx.fillStyle = skin.shade;
-            ctx.fillRect(-r * 0.22, r * 0.56, r * 0.44, r * 0.34);
+            revealedLetters.forEach(item => {
+                const line = LINES[item.rowIdx];
+                const chars = Array.from(line);
+                const totalWidth = (chars.length - 1) * maxCharSpacing;
+                const startX = width / 2 - totalWidth / 2;
 
-            // Ears
-            [-r * 0.71, r * 0.71].forEach(earX => {
-                ctx.beginPath();
-                ctx.ellipse(earX, r * 0.04, r * 0.13, r * 0.24, 0, 0, Math.PI * 2);
-                ctx.fillStyle = skin.base;
-                ctx.fill();
-                ctx.beginPath();
-                ctx.ellipse(earX, r * 0.04, r * 0.06, r * 0.13, 0, 0, Math.PI * 2);
-                ctx.fillStyle = skin.shade;
-                ctx.globalAlpha = 0.35;
-                ctx.fill();
-                ctx.globalAlpha = 1;
+                item.targetX = startX + item.colIdx * maxCharSpacing;
+                item.targetY = startY + item.rowIdx * lineHeight;
             });
-
-            // Head shape with 3D-like radial skin gradient
-            const headGrad = ctx.createRadialGradient(-r * 0.18, -r * 0.22, r * 0.1, 0, 0, r * 0.96);
-            headGrad.addColorStop(0, skin.light);
-            headGrad.addColorStop(0.58, skin.base);
-            headGrad.addColorStop(1, skin.shade);
-
-            ctx.beginPath();
-            ctx.moveTo(0, -r * 0.88);
-            ctx.bezierCurveTo(r * 0.74, -r * 0.88, r * 0.82, -r * 0.1, r * 0.66, r * 0.42);
-            ctx.quadraticCurveTo(0, r * 1.02, -r * 0.66, r * 0.42);
-            ctx.bezierCurveTo(-r * 0.82, -r * 0.1, -r * 0.74, -r * 0.88, 0, -r * 0.88);
-            ctx.closePath();
-            ctx.fillStyle = headGrad;
-            ctx.fill();
-
-            // Subtle jaw shadow under chin
-            ctx.beginPath();
-            ctx.ellipse(0, r * 0.72, r * 0.32, r * 0.12, 0, 0, Math.PI * 2);
-            ctx.fillStyle = 'rgba(0, 0, 0, 0.14)';
-            ctx.fill();
-
-            // Soft cheek warmth
-            ctx.fillStyle = 'rgba(220, 100, 100, 0.13)';
-            ctx.beginPath();
-            ctx.ellipse(-r * 0.38, r * 0.16, r * 0.19, r * 0.12, 0, 0, Math.PI * 2);
-            ctx.ellipse(r * 0.38, r * 0.16, r * 0.19, r * 0.12, 0, 0, Math.PI * 2);
-            ctx.fill();
-
-            // Nose bridge highlight & soft tip shadow
-            ctx.beginPath();
-            ctx.moveTo(0, -r * 0.08);
-            ctx.lineTo(0, r * 0.24);
-            ctx.strokeStyle = skin.light;
-            ctx.lineWidth = r * 0.09;
-            ctx.lineCap = 'round';
-            ctx.globalAlpha = 0.55;
-            ctx.stroke();
-            ctx.globalAlpha = 1;
-
-            ctx.beginPath();
-            ctx.ellipse(0, r * 0.28, r * 0.15, r * 0.06, 0, 0, Math.PI * 2);
-            ctx.fillStyle = skin.shade;
-            ctx.globalAlpha = 0.42;
-            ctx.fill();
-            ctx.globalAlpha = 1;
-
-            // Realistic almond eyes with clipped tracking irises
-            const eyeOffsetX = r * 0.31;
-            const eyeY = -r * 0.06;
-            const eyeW = r * 0.21;
-            const eyeH = r * 0.12;
-
-            drawAlmondEye(-eyeOffsetX, eyeY, eyeW, eyeH, x, y, iris, skin.shade);
-            drawAlmondEye(eyeOffsetX, eyeY, eyeW, eyeH, x, y, iris, skin.shade);
-
-            // Shaped eyebrows
-            ctx.strokeStyle = hair;
-            ctx.lineWidth = r * 0.075;
-            ctx.lineCap = 'round';
-            ctx.beginPath();
-            ctx.moveTo(-eyeOffsetX - eyeW * 0.9, eyeY - eyeH * 1.9);
-            ctx.quadraticCurveTo(-eyeOffsetX, eyeY - eyeH * 2.55, -eyeOffsetX + eyeW * 0.85, eyeY - eyeH * 1.8);
-            ctx.stroke();
-
-            ctx.beginPath();
-            ctx.moveTo(eyeOffsetX - eyeW * 0.85, eyeY - eyeH * 1.8);
-            ctx.quadraticCurveTo(eyeOffsetX, eyeY - eyeH * 2.55, eyeOffsetX + eyeW * 0.9, eyeY - eyeH * 1.9);
-            ctx.stroke();
-
-            // Shaded lips with gentle smile
-            ctx.beginPath();
-            ctx.moveTo(-r * 0.24, r * 0.48);
-            ctx.quadraticCurveTo(0, r * 0.40, r * 0.24, r * 0.48);
-            ctx.quadraticCurveTo(0, r * 0.62, -r * 0.24, r * 0.48);
-            ctx.fillStyle = skin.lip;
-            ctx.fill();
-
-            ctx.beginPath();
-            ctx.moveTo(-r * 0.23, r * 0.48);
-            ctx.quadraticCurveTo(0, r * 0.54, r * 0.23, r * 0.48);
-            ctx.strokeStyle = 'rgba(60, 20, 20, 0.48)';
-            ctx.lineWidth = 1.2;
-            ctx.stroke();
-
-            // Top hair volume with subtle sheen
-            ctx.fillStyle = hair;
-            if (hairStyle === 0) {
-                ctx.beginPath();
-                ctx.arc(0, -r * 0.26, r * 0.78, Math.PI * 0.94, Math.PI * 2.06);
-                ctx.quadraticCurveTo(r * 0.15, -r * 0.62, -r * 0.76, -r * 0.2);
-                ctx.fill();
-            } else if (hairStyle === 1) {
-                for (let a = Math.PI * 0.92; a <= Math.PI * 2.08; a += Math.PI / 6) {
-                    ctx.beginPath();
-                    ctx.arc(Math.cos(a) * r * 0.58, -r * 0.34 + Math.sin(a) * r * 0.44, r * 0.34, 0, Math.PI * 2);
-                    ctx.fill();
-                }
-            } else {
-                ctx.beginPath();
-                ctx.arc(0, -r * 0.28, r * 0.81, Math.PI * 0.95, Math.PI * 2.05);
-                ctx.fill();
-            }
-
-            // Optional thin metal glasses
-            if (hasGlasses) {
-                ctx.strokeStyle = 'rgba(226, 232, 240, 0.75)';
-                ctx.lineWidth = 1.6;
-                ctx.beginPath();
-                ctx.ellipse(-eyeOffsetX, eyeY, eyeW * 1.22, eyeH * 1.85, 0, 0, Math.PI * 2);
-                ctx.stroke();
-                ctx.beginPath();
-                ctx.ellipse(eyeOffsetX, eyeY, eyeW * 1.22, eyeH * 1.85, 0, 0, Math.PI * 2);
-                ctx.stroke();
-                ctx.beginPath();
-                ctx.moveTo(-eyeOffsetX + eyeW * 1.22, eyeY);
-                ctx.lineTo(eyeOffsetX - eyeW * 1.22, eyeY);
-                ctx.stroke();
-            }
-
-            ctx.restore();
         }
 
-        function spawnBurst(x, y, count = 8, isGrand = false) {
+        function getRandomBubblePos(avoidX, avoidY) {
+            const padX = 58;
+            const padTop = 95;
+            const padBot = 95;
+            let x = width / 2;
+            let y = height / 2;
+
+            for (let attempt = 0; attempt < 25; attempt++) {
+                const candX = padX + Math.random() * Math.max(40, width - padX * 2);
+                const candY = padTop + Math.random() * Math.max(40, height - padTop - padBot);
+                const distFromPrev = avoidX !== undefined ? Math.hypot(candX - avoidX, candY - avoidY) : 999;
+
+                // Keep bubbles reasonably spaced from previous spot
+                if (distFromPrev > Math.min(width, height) * 0.26) {
+                    x = candX;
+                    y = candY;
+                    break;
+                }
+                x = candX;
+                y = candY;
+            }
+            return { x, y };
+        }
+
+        function spawnBubble(prevX, prevY) {
+            if (currentIdx >= letterItems.length) {
+                bubble = null;
+                return;
+            }
+            const pos = getRandomBubblePos(prevX, prevY);
+            bubble = {
+                x: pos.x,
+                y: pos.y,
+                baseX: pos.x,
+                baseY: pos.y,
+                r: Math.min(34, Math.max(26, width * 0.075)),
+                scale: 0.1,
+                phase: Math.random() * Math.PI * 2,
+                color: COLORS[currentIdx % COLORS.length]
+            };
+        }
+
+        function spawnBurst(x, y, count = 12, isGrand = false) {
             for (let i = 0; i < count; i++) {
                 const angle = Math.random() * Math.PI * 2;
-                const speed = (isGrand ? 2.2 : 0.9) + Math.random() * (isGrand ? 4.8 : 2.6);
-                sparkles.push({
+                const speed = (isGrand ? 2.5 : 1.2) + Math.random() * (isGrand ? 5.5 : 3.2);
+                particles.push({
                     x,
                     y,
                     vx: Math.cos(angle) * speed,
-                    vy: Math.sin(angle) * speed - (isGrand ? 1 : 0.2),
-                    size: 1.8 + Math.random() * (isGrand ? 3.5 : 2.2),
-                    color: CONFIG.sparkleColors[Math.floor(Math.random() * CONFIG.sparkleColors.length)],
+                    vy: Math.sin(angle) * speed - (isGrand ? 1.5 : 0.3),
+                    size: 2 + Math.random() * (isGrand ? 4.2 : 2.8),
+                    color: COLORS[Math.floor(Math.random() * COLORS.length)],
                     alpha: 1,
-                    decay: 0.018 + Math.random() * 0.022
+                    decay: 0.015 + Math.random() * 0.02
                 });
             }
         }
 
         function updateUI() {
-            if (messageComplete) {
-                progressText.textContent = "Happy New Year 2027! ✨";
-                statusDot.className = "status-dot complete";
-                hintBadge.textContent = "Keep moving your finger — every pair of eyes still follows you! 👀";
-                return;
-            }
+            const total = letterItems.length;
+            progressText.textContent = `${currentIdx} / ${total} Popped`;
 
-            const revealed = chars.slice(0, charIndex).filter(c => c.trim().length > 0).length;
-            const pct = Math.min(100, Math.round((revealed / nonSpaceTotal) * 100));
-            progressText.textContent = `${pct}% Revealed`;
-            statusDot.className = "status-dot";
+            if (complete) {
+                statusDot.className = "status-dot complete";
+                progressText.textContent = "Happy New Year 2027! ✨";
+                hintBadge.textContent = "All letters aligned! Tap Replay to play again ✨";
+            } else if (currentIdx === 0) {
+                statusDot.className = "status-dot";
+                hintBadge.textContent = "Tap the floating bubble!";
+            } else {
+                const left = total - currentIdx;
+                hintBadge.textContent = `${left} bubble${left === 1 ? '' : 's'} left — keep chasing!`;
+            }
         }
 
-        function stampNextLetter(x, y, angle = 0) {
-            if (charIndex >= chars.length) return;
-            const ch = chars[charIndex];
-            charIndex++;
+        function revealLetterAt(x, y) {
+            const meta = letterItems[currentIdx];
+            const color = COLORS[currentIdx % (COLORS.length - 1)];
 
-            if (ch.trim().length > 0) {
-                let readableAngle = angle;
-                if (readableAngle > Math.PI / 2 || readableAngle < -Math.PI / 2) {
-                    readableAngle += Math.PI;
-                }
-                revealedLetters.push({
-                    ch,
-                    x,
-                    y,
-                    angle: readableAngle,
-                    scale: 0.2
-                });
-            }
+            const item = {
+                ch: meta.ch,
+                rowIdx: meta.rowIdx,
+                colIdx: meta.colIdx,
+                x,
+                y,
+                targetX: x,
+                targetY: y,
+                color,
+                scale: 0.2,
+                glow: 1
+            };
 
-            if (charIndex >= chars.length) {
-                messageComplete = true;
-                spawnBurst(x, y, 32, true);
-                playChime(true);
-                gentleVibrate(60);
+            revealedLetters.push(item);
+            currentIdx++;
+            computeFinalTargets();
+
+            if (currentIdx >= letterItems.length) {
+                arranging = true;
+                complete = true;
+                bubble = null;
+                spawnBurst(width / 2, height / 2, 42, true);
+                playPopChime(true);
+                gentleVibrate(65);
             } else {
-                spawnBurst(x, y, 6, false);
-                playChime(false);
-                gentleVibrate(CONFIG.vibrateMs);
+                spawnBurst(x, y, 10, false);
+                playPopChime(false);
+                gentleVibrate(14);
             }
 
             updateUI();
@@ -622,68 +396,176 @@
 
         function initGame() {
             revealedLetters = [];
-            sparkles = [];
-            charIndex = 0;
+            particles = [];
+            currentIdx = 0;
             noteIndex = 0;
-            messageComplete = false;
-            isDrawing = false;
-            lastStampPos = null;
-            buildFacesGrid();
+            isHoldingBubble = false;
+            heldPos = null;
+            arranging = false;
+            complete = false;
+            spawnBubble();
             updateUI();
         }
 
-        function animate() {
-            ctx.clearRect(0, 0, width, height);
+        function getPointerPos(e) {
+            const rect = canvas.getBoundingClientRect();
+            return { x: e.clientX - rect.left, y: e.clientY - rect.top };
+        }
 
-            const bg = ctx.createRadialGradient(width / 2, height / 2, 20, width / 2, height / 2, Math.max(width, height));
-            bg.addColorStop(0, '#182138');
-            bg.addColorStop(1, '#070b14');
-            ctx.fillStyle = bg;
-            ctx.fillRect(0, 0, width, height);
+        function hitTestBubble(x, y) {
+            if (!bubble) return false;
+            return Math.hypot(x - bubble.x, y - bubble.y) <= bubble.r * 1.45;
+        }
 
-            for (let i = 0; i < faces.length; i++) {
-                drawFace(faces[i]);
+        // Touch / Press: pop & move bubble immediately to next spot, remember old spot
+        function handleDown(e) {
+            const pos = getPointerPos(e);
+            if (!bubble) {
+                if (complete) {
+                    spawnBurst(pos.x, pos.y, 18, true);
+                    playPopChime(true);
+                    gentleVibrate(18);
+                }
+                return;
             }
 
-            const fontSize = Math.min(36, Math.max(26, width / 12.5));
-            for (let i = 0; i < revealedLetters.length; i++) {
-                const l = revealedLetters[i];
-                l.scale += (1 - l.scale) * 0.18;
+            if (hitTestBubble(pos.x, pos.y)) {
+                playPopChime(false);
+                gentleVibrate(12);
+                isHoldingBubble = true;
+                heldPos = { x: bubble.x, y: bubble.y };
+                spawnBurst(heldPos.x, heldPos.y, 8, false);
 
+                // Move bubble immediately to a new random spot if more letters remain
+                if (currentIdx + 1 < letterItems.length) {
+                    spawnBubble(heldPos.x, heldPos.y);
+                } else {
+                    bubble = null;
+                }
+            }
+        }
+
+        // Lift finger: reveal the letter at the spot the user just touched
+        function handleUp() {
+            if (isHoldingBubble && heldPos) {
+                revealLetterAt(heldPos.x, heldPos.y);
+            }
+            isHoldingBubble = false;
+            heldPos = null;
+        }
+
+        canvas.addEventListener('pointerdown', handleDown);
+        canvas.addEventListener('pointerup', handleUp);
+        canvas.addEventListener('pointercancel', handleUp);
+
+        // Ensure first-touch audio unlock works on mobile
+        canvas.addEventListener('touchstart', () => {
+            getAudioContext();
+            if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+        }, { passive: true });
+
+        resetBtn.addEventListener('click', () => {
+            playPopChime(false);
+            initGame();
+        });
+
+        window.addEventListener('resize', resize);
+
+        function drawBubble(b) {
+            b.scale += (1 - b.scale) * 0.14;
+            b.phase += 0.04;
+            b.x = b.baseX + Math.sin(b.phase * 0.8) * 6;
+            b.y = b.baseY + Math.cos(b.phase) * 8;
+
+            const r = b.r * b.scale;
+            ctx.save();
+            ctx.translate(b.x, b.y);
+
+            // Outer soft glow
+            const glow = ctx.createRadialGradient(0, 0, r * 0.3, 0, 0, r * 1.5);
+            glow.addColorStop(0, 'rgba(186, 230, 253, 0.35)');
+            glow.addColorStop(1, 'rgba(186, 230, 253, 0)');
+            ctx.fillStyle = glow;
+            ctx.beginPath();
+            ctx.arc(0, 0, r * 1.5, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Translucent soap bubble body
+            const body = ctx.createRadialGradient(-r * 0.3, -r * 0.3, r * 0.1, 0, 0, r);
+            body.addColorStop(0, 'rgba(255, 255, 255, 0.45)');
+            body.addColorStop(0.55, 'rgba(147, 197, 253, 0.18)');
+            body.addColorStop(0.92, 'rgba(253, 224, 71, 0.25)');
+            body.addColorStop(1, 'rgba(255, 255, 255, 0.65)');
+            ctx.fillStyle = body;
+            ctx.beginPath();
+            ctx.arc(0, 0, r, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.lineWidth = 1.6;
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.55)';
+            ctx.stroke();
+
+            // Glossy highlight arc
+            ctx.beginPath();
+            ctx.ellipse(-r * 0.32, -r * 0.34, r * 0.26, r * 0.13, -Math.PI / 4, 0, Math.PI * 2);
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.8)';
+            ctx.fill();
+
+            ctx.restore();
+        }
+
+        function animate() {
+            timeTick += 0.03;
+            ctx.clearRect(0, 0, width, height);
+
+            // Draw revealed letters
+            const fontSize = Math.min(44, Math.max(28, width / 11.5));
+            revealedLetters.forEach((item, idx) => {
+                item.scale += (1 - item.scale) * 0.16;
+
+                if (arranging) {
+                    item.x += (item.targetX - item.x) * 0.085;
+                    item.y += (item.targetY - item.y) * 0.085;
+                }
+
+                const pulse = complete ? 1 + Math.sin(timeTick * 2 + idx * 0.3) * 0.06 : 1;
                 ctx.save();
-                ctx.translate(l.x, l.y);
-                ctx.rotate(l.angle);
-                ctx.scale(l.scale, l.scale);
+                ctx.translate(item.x, item.y);
+                ctx.scale(item.scale * pulse, item.scale * pulse);
 
-                const isEmoji = /[\u2700-\u27BF]|[\uE000-\uF8FF]|\u200D|[\uD83C-\uDBFF\uDC00-\uDFFF]/.test(l.ch);
+                const isEmoji = /[\u2700-\u27BF]|[\uE000-\uF8FF]|\u200D|[\uD83C-\uDBFF\uDC00-\uDFFF]/.test(item.ch);
                 ctx.font = isEmoji
                     ? `${fontSize * 0.9}px sans-serif`
                     : `900 ${fontSize}px "Cinzel", Georgia, serif`;
                 ctx.textAlign = 'center';
                 ctx.textBaseline = 'middle';
 
-                ctx.shadowColor = 'rgba(0, 0, 0, 0.85)';
-                ctx.shadowBlur = 12;
-                ctx.fillStyle = '#FCD34D';
-                ctx.fillText(l.ch, 0, 0);
+                ctx.shadowColor = item.color;
+                ctx.shadowBlur = complete ? 20 : 14;
+                ctx.fillStyle = item.color;
+                ctx.fillText(item.ch, 0, 0);
 
-                ctx.shadowColor = '#FFD700';
-                ctx.shadowBlur = 10;
+                ctx.shadowBlur = 4;
                 ctx.fillStyle = '#FFFFFF';
-                ctx.fillText(l.ch, 0, 0);
-
+                ctx.fillText(item.ch, 0, 0);
                 ctx.restore();
+            });
+
+            // Draw active floating bubble
+            if (bubble) {
+                drawBubble(bubble);
             }
 
-            for (let i = sparkles.length - 1; i >= 0; i--) {
-                const p = sparkles[i];
+            // Draw pop sparkles
+            for (let i = particles.length - 1; i >= 0; i--) {
+                const p = particles[i];
                 p.x += p.vx;
                 p.y += p.vy;
-                p.vy += 0.05;
+                p.vy += 0.06;
                 p.alpha -= p.decay;
 
                 if (p.alpha <= 0) {
-                    sparkles.splice(i, 1);
+                    particles.splice(i, 1);
                     continue;
                 }
 
@@ -700,65 +582,6 @@
 
             requestAnimationFrame(animate);
         }
-
-        function getPointerPos(e) {
-            const rect = canvas.getBoundingClientRect();
-            return { x: e.clientX - rect.left, y: e.clientY - rect.top };
-        }
-
-        canvas.addEventListener('pointerdown', (e) => {
-            const pos = getPointerPos(e);
-            pointer.x = pos.x;
-            pointer.y = pos.y;
-            isDrawing = true;
-            lastStampPos = { ...pos };
-            playChime(false);
-            spawnBurst(pos.x, pos.y, 4, false);
-            gentleVibrate(10);
-        });
-
-        canvas.addEventListener('pointermove', (e) => {
-            const pos = getPointerPos(e);
-            pointer.x = pos.x;
-            pointer.y = pos.y;
-
-            if (!isDrawing) return;
-
-            const now = Date.now();
-            if (!messageComplete && now - lastMoveSoundTime > 130) {
-                playChime(false);
-                lastMoveSoundTime = now;
-            }
-
-            if (!messageComplete && lastStampPos) {
-                const dist = Math.hypot(pos.x - lastStampPos.x, pos.y - lastStampPos.y);
-                if (dist >= CONFIG.letterSpacing) {
-                    const angle = Math.atan2(pos.y - lastStampPos.y, pos.x - lastStampPos.x);
-                    stampNextLetter(pos.x, pos.y, angle);
-                    lastStampPos = { ...pos };
-                }
-            }
-        });
-
-        function handleEnd() {
-            isDrawing = false;
-            lastStampPos = null;
-        }
-
-        canvas.addEventListener('pointerup', handleEnd);
-        canvas.addEventListener('pointercancel', handleEnd);
-
-        canvas.addEventListener('touchstart', () => {
-            getAudioContext();
-            if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
-        }, { passive: true });
-
-        resetBtn.addEventListener('click', () => {
-            playChime(false);
-            initGame();
-        });
-
-        window.addEventListener('resize', resize);
 
         resize();
         initGame();
