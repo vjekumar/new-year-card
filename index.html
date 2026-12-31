@@ -140,7 +140,7 @@
          */
         const CONFIG = {
             titlePart: "HAPPY NEW YEAR 2027! ✨",
-            message: "HAPPY NEW YEAR 2027! ✨ May 2027 fulfill your best of the wishes! 💫",
+            message: "HAPPY NEW YEAR 2027! ✨ May this year bring joy & prosperity! 💫",
             letterSpacing: 26,          // Slightly tighter so the full blessing fits nicely
             scratchRadius: 42,          // Radius of the erased foil circle
             tapMoveThreshold: 12,       // Max px movement to count as a single tap
@@ -442,11 +442,11 @@
             }
         }
 
-        function stampNextLetter(x, y, angle = 0) {
+        function stampNextLetter(x, y) {
             if (charIndex >= chars.length) {
                 messageComplete = true;
                 updateUI();
-                drawAbstractDesign(x, y, angle);
+                drawAbstractDesign(x, y, 0);
                 return;
             }
 
@@ -457,12 +457,7 @@
             if (ch.trim().length > 0) {
                 bgCtx.save();
                 bgCtx.translate(x, y);
-
-                let readableAngle = angle;
-                if (readableAngle > Math.PI / 2 || readableAngle < -Math.PI / 2) {
-                    readableAngle += Math.PI;
-                }
-                bgCtx.rotate(readableAngle);
+                // Always keep letters upright (no rotation)
 
                 const isEmoji = /[\u2700-\u27BF]|[\uE000-\uF8FF]|\u200D|[\uD83C-\uDBFF\uDC00-\uDFFF]/.test(ch);
                 const isTitle = idx < titleLen;
@@ -695,7 +690,7 @@
                 if (messageComplete) {
                     drawAbstractDesign(pos.x, pos.y, angle);
                 } else {
-                    stampNextLetter(pos.x, pos.y, angle);
+                    stampNextLetter(pos.x, pos.y);
                 }
                 lastStampPos = { ...pos };
             }
@@ -710,7 +705,7 @@
                 if (messageComplete) {
                     drawAbstractDesign(pos.x, pos.y, Math.random() * Math.PI * 2);
                 } else {
-                    stampNextLetter(pos.x, pos.y, 0);
+                    stampNextLetter(pos.x, pos.y);
                 }
             }
 
