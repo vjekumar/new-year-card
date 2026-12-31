@@ -4,7 +4,6 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Happy New Year 2027 ✨</title>
-    <!-- Load Google Fonts for an elegant, festive look -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
@@ -86,34 +85,23 @@
 </head>
 <body>
 
-    <!-- Layer 1: Revealed wish & abstract glowing artwork -->
     <canvas id="bgCanvas"></canvas>
-
-    <!-- Layer 2: Scratchable dark-gold / midnight-blue shimmering foil -->
     <canvas id="foilCanvas"></canvas>
-
-    <!-- Layer 3: Live sparkler & confetti particles -->
     <canvas id="particleCanvas"></canvas>
 
-    <!-- Minimal Floating UI -->
     <div class="ui-layer">
-        <!-- Top Row: Progress, Sound & Reset -->
         <div class="flex items-center justify-between w-full gap-2">
-            <!-- Subtle Progress Indicator -->
             <div class="glass-pill px-3.5 py-2 rounded-full flex items-center gap-2.5 text-xs sm:text-sm font-medium">
                 <span id="statusDot" class="w-2 h-2 rounded-full bg-amber-300 shadow-[0_0_8px_rgba(252,211,77,0.9)]"></span>
                 <span id="progressText">0% Revealed</span>
             </div>
 
-            <!-- Right Controls -->
             <div class="flex items-center gap-2">
-                <!-- Sound Toggle Button -->
                 <button id="soundBtn" class="glass-pill px-3 py-2 rounded-full flex items-center gap-1.5 text-xs sm:text-sm font-medium cursor-pointer" aria-label="Toggle Sound">
                     <span id="soundIcon">🔊</span>
                     <span class="hidden sm:inline" id="soundLabel">Sound On</span>
                 </button>
 
-                <!-- Reset Card Button -->
                 <button id="resetBtn" class="glass-pill px-4 py-2 rounded-full flex items-center gap-2 text-xs sm:text-sm font-medium cursor-pointer" aria-label="Reset Card">
                     <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                         <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
@@ -124,7 +112,6 @@
             </div>
         </div>
 
-        <!-- Bottom Hint -->
         <div class="flex justify-center w-full pb-2">
             <div id="hintBadge" class="glass-pill hint-pulse px-5 py-2.5 rounded-full text-xs sm:text-sm tracking-wide text-amber-100/95 text-center">
                 Tap or drag your finger to reveal the wish...
@@ -133,30 +120,22 @@
     </div>
 
     <script>
-        /**
-         * ============================================================
-         * CONFIGURATION - Easily customize your New Year wish here!
-         * ============================================================
-         */
         const CONFIG = {
-            titlePart: "HAPPY NEW YEAR 2027! ✨",
-            message: "HAPPY NEW YEAR 2027! ✨ May this year bring joy & prosperity! 💫",
-            letterSpacing: 26,          // Slightly tighter so the full blessing fits nicely
-            scratchRadius: 42,          // Radius of the erased foil circle
-            tapMoveThreshold: 12,       // Max px movement to count as a single tap
-            abstractSpacing: 28,        // Distance (px) between abstract designs after message completes
-            vibrateMs: 14,              // Gentle haptic pulse (ms) on Android
+            introCount: 10,             // Stage 1: flowers, stars & curly ribbons before the message
+            titlePart: "HAPPY NEW YEAR 2027! ",
+            message: "HAPPY NEW YEAR 2027! ROCK ON! 🎸✨",
+            introSpacing: 34,           // Distance between Stage 1 teaser shapes
+            letterSpacing: 28,          // Distance between Stage 2 letters
+            outroSpacing: 26,           // Distance between Stage 3 flowers, pebbles, ribbons & stars
+            scratchRadius: 42,
+            tapMoveThreshold: 12,
+            vibrateMs: 14,
             colors: [
                 "#FFD700", "#FFE596", "#FF9F43", "#FF6B6B",
-                "#54A0FF", "#A29BFE", "#55EFC4", "#FDCB6E"
+                "#54A0FF", "#A29BFE", "#55EFC4", "#FDCB6E", "#FF9FF3"
             ]
         };
 
-        /**
-         * ============================================================
-         * STATE & CANVAS REFERENCES
-         * ============================================================
-         */
         const bgCanvas = document.getElementById('bgCanvas');
         const foilCanvas = document.getElementById('foilCanvas');
         const particleCanvas = document.getElementById('particleCanvas');
@@ -181,21 +160,18 @@
         let height = window.innerHeight;
         let dpr = Math.min(window.devicePixelRatio || 1, 2);
 
-        // Interaction state
         let isDrawing = false;
         let pointerDownPos = null;
         let lastStampPos = null;
         let hasDraggedBeyondTap = false;
-        let charIndex = 0;
-        let messageComplete = false;
-        let particles = [];
-        let animationFrameId = null;
 
-        /**
-         * ============================================================
-         * SOUND (WEB AUDIO API) & HAPTIC VIBRATION
-         * ============================================================
-         */
+        // Stage tracking: 'intro' -> 'message' -> 'outro'
+        let stage = 'intro';
+        let introDone = 0;
+        let charIndex = 0;
+        let particles = [];
+
+        // Web Audio API (synchronous first-touch unlock)
         let soundEnabled = true;
         let audioCtx = null;
         let audioUnlocked = false;
@@ -207,13 +183,10 @@
         function initAudio() {
             try {
                 if (!audioCtx) {
-                    const AudioContext = window.AudioContext || window.webkitAudioContext;
-                    if (AudioContext) audioCtx = new AudioContext();
+                    const AC = window.AudioContext || window.webkitAudioContext;
+                    if (AC) audioCtx = new AC();
                 }
-                if (audioCtx && audioCtx.state === 'suspended') {
-                    audioCtx.resume();
-                }
-                // Synchronous silent buffer unlock so mobile audio plays immediately on first touch
+                if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
                 if (audioCtx && !audioUnlocked) {
                     const buf = audioCtx.createBuffer(1, 1, 22050);
                     const src = audioCtx.createBufferSource();
@@ -237,13 +210,12 @@
 
                 const osc = audioCtx.createOscillator();
                 const gain = audioCtx.createGain();
-
                 osc.type = isGrand ? 'triangle' : 'sine';
                 osc.frequency.setValueAtTime(baseFreq, now);
                 osc.frequency.exponentialRampToValueAtTime(baseFreq * 1.04, now + 0.2);
 
                 gain.gain.setValueAtTime(0.001, now);
-                gain.gain.exponentialRampToValueAtTime(isGrand ? 0.14 : 0.1, now + 0.02);
+                gain.gain.exponentialRampToValueAtTime(isGrand ? 0.14 : 0.095, now + 0.02);
                 gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.42);
 
                 osc.connect(gain);
@@ -255,22 +227,14 @@
 
         function gentleVibrate(duration = CONFIG.vibrateMs) {
             if (navigator.vibrate) {
-                try {
-                    navigator.vibrate(duration);
-                } catch (err) {}
+                try { navigator.vibrate(duration); } catch (err) {}
             }
         }
 
-        // Reliably unlock Web Audio on the very first interaction anywhere
         ['touchstart', 'pointerdown', 'pointerup', 'click'].forEach((evt) => {
             window.addEventListener(evt, initAudio, { once: true, passive: true });
         });
 
-        /**
-         * ============================================================
-         * CANVAS SIZING & FOIL GENERATION
-         * ============================================================
-         */
         function resizeCanvases() {
             width = window.innerWidth;
             height = window.innerHeight;
@@ -369,9 +333,10 @@
         }
 
         function initCard() {
+            stage = 'intro';
+            introDone = 0;
             charIndex = 0;
             noteIndex = 0;
-            messageComplete = false;
             isDrawing = false;
             pointerDownPos = null;
             lastStampPos = null;
@@ -383,40 +348,30 @@
             updateUI();
         }
 
-        /**
-         * ============================================================
-         * UI PROGRESS UPDATES
-         * ============================================================
-         */
         function updateUI() {
-            if (messageComplete) {
-                progressText.textContent = "Wish Revealed! ✨";
+            if (stage === 'outro') {
+                progressText.textContent = "Rock On 2027! 🎸✨";
                 statusDot.className = "w-2 h-2 rounded-full bg-emerald-400 shadow-[0_0_10px_rgba(52,211,153,0.9)]";
-                hintBadge.textContent = "Keep tapping or drawing for glowing New Year art! ✨";
+                hintBadge.textContent = "Keep dragging for flowers, pebbles, ribbons & stars! ✨";
                 return;
             }
 
-            const revealedNonSpace = chars
-                .slice(0, charIndex)
-                .filter(c => c.trim().length > 0).length;
-            const pct = Math.min(100, Math.round((revealedNonSpace / nonSpaceTotal) * 100));
+            if (stage === 'intro') {
+                const pct = Math.min(25, Math.round((introDone / CONFIG.introCount) * 25));
+                progressText.textContent = `${pct}% Revealed`;
+                statusDot.className = "w-2 h-2 rounded-full bg-amber-300 shadow-[0_0_8px_rgba(252,211,77,0.9)]";
+                hintBadge.textContent = "Keep scratching — something bright is coming... ✨";
+                return;
+            }
 
+            const revealedNonSpace = chars.slice(0, charIndex).filter(c => c.trim().length > 0).length;
+            const pct = Math.min(99, 25 + Math.round((revealedNonSpace / nonSpaceTotal) * 74));
             progressText.textContent = `${pct}% Revealed`;
             statusDot.className = "w-2 h-2 rounded-full bg-amber-300 shadow-[0_0_8px_rgba(252,211,77,0.9)]";
-
-            if (charIndex === 0) {
-                hintBadge.textContent = "Tap or drag your finger to reveal the wish...";
-            } else {
-                const remaining = nonSpaceTotal - revealedNonSpace;
-                hintBadge.textContent = `${remaining} letter${remaining === 1 ? '' : 's'} left — keep going!`;
-            }
+            const remaining = nonSpaceTotal - revealedNonSpace;
+            hintBadge.textContent = `${remaining} letter${remaining === 1 ? '' : 's'} left — keep going!`;
         }
 
-        /**
-         * ============================================================
-         * SCRATCHING, TEXT-ON-PATH & ABSTRACT DESIGNS
-         * ============================================================
-         */
         function scratchCircle(x, y, radius = CONFIG.scratchRadius) {
             foilCtx.save();
             foilCtx.globalCompositeOperation = 'destination-out';
@@ -442,11 +397,94 @@
             }
         }
 
+        /**
+         * Decorative shapes: flower, star, curly ribbon, and glossy pebble
+         */
+        function drawFlower(ctx, size, color) {
+            ctx.fillStyle = color;
+            const petals = 5 + Math.floor(Math.random() * 2);
+            for (let i = 0; i < petals; i++) {
+                const a = (i / petals) * Math.PI * 2;
+                ctx.save();
+                ctx.rotate(a);
+                ctx.beginPath();
+                ctx.ellipse(size * 0.45, 0, size * 0.45, size * 0.24, 0, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            }
+            ctx.fillStyle = '#FFF7CC';
+            ctx.beginPath();
+            ctx.arc(0, 0, size * 0.2, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        function drawStar(ctx, size, color) {
+            ctx.fillStyle = color;
+            ctx.beginPath();
+            for (let i = 0; i < 8; i++) {
+                const r = i % 2 === 0 ? size : size * 0.28;
+                const a = (i * Math.PI) / 4;
+                if (i === 0) ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+                else ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+            }
+            ctx.closePath();
+            ctx.fill();
+        }
+
+        function drawCurlyRibbon(ctx, size, color) {
+            ctx.strokeStyle = color;
+            ctx.lineWidth = 3.2;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(-size * 1.1, -size * 0.35);
+            ctx.bezierCurveTo(-size * 0.45, size * 1.1, size * 0.1, -size * 1.1, size * 0.55, size * 0.2);
+            ctx.quadraticCurveTo(size * 0.9, size * 0.85, size * 1.15, -size * 0.15);
+            ctx.stroke();
+        }
+
+        function drawPebble(ctx, size, color) {
+            const rx = size * (0.65 + Math.random() * 0.3);
+            const ry = size * (0.45 + Math.random() * 0.22);
+            const grad = ctx.createRadialGradient(-rx * 0.3, -ry * 0.3, 1, 0, 0, rx);
+            grad.addColorStop(0, '#FFFFFF');
+            grad.addColorStop(0.3, color);
+            grad.addColorStop(1, '#1E293B');
+            ctx.fillStyle = grad;
+            ctx.beginPath();
+            ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        function stampDecoration(x, y, includePebbles = false) {
+            const color = CONFIG.colors[Math.floor(Math.random() * CONFIG.colors.length)];
+            const size = 12 + Math.random() * 11;
+            const choices = includePebbles
+                ? ['flower', 'star', 'ribbon', 'pebble']
+                : ['flower', 'star', 'ribbon'];
+            const pick = choices[Math.floor(Math.random() * choices.length)];
+
+            bgCtx.save();
+            bgCtx.translate(x, y);
+            bgCtx.rotate(Math.random() * Math.PI * 2);
+            bgCtx.shadowColor = color;
+            bgCtx.shadowBlur = 14;
+
+            if (pick === 'flower') drawFlower(bgCtx, size, color);
+            else if (pick === 'star') drawStar(bgCtx, size, color);
+            else if (pick === 'ribbon') drawCurlyRibbon(bgCtx, size, color);
+            else drawPebble(bgCtx, size, color);
+
+            bgCtx.restore();
+            spawnBurst(x, y, 7, false);
+            playSparkleChime(includePebbles);
+            gentleVibrate(10);
+        }
+
         function stampNextLetter(x, y) {
             if (charIndex >= chars.length) {
-                messageComplete = true;
+                stage = 'outro';
                 updateUI();
-                drawAbstractDesign(x, y, 0);
+                stampDecoration(x, y, true);
                 return;
             }
 
@@ -457,25 +495,25 @@
             if (ch.trim().length > 0) {
                 bgCtx.save();
                 bgCtx.translate(x, y);
-                // Always keep letters upright (no rotation)
+                // Always keep letters upright
 
                 const isEmoji = /[\u2700-\u27BF]|[\uE000-\uF8FF]|\u200D|[\uD83C-\uDBFF\uDC00-\uDFFF]/.test(ch);
                 const isTitle = idx < titleLen;
 
                 if (isEmoji) {
-                    bgCtx.font = isTitle ? '26px sans-serif' : '22px sans-serif';
+                    bgCtx.font = '26px sans-serif';
                 } else {
                     bgCtx.font = isTitle
                         ? '900 28px "Cinzel", Georgia, serif'
-                        : '700 21px "Cinzel", Georgia, serif';
+                        : '900 25px "Cinzel", Georgia, serif';
                 }
 
                 bgCtx.textAlign = 'center';
                 bgCtx.textBaseline = 'middle';
 
                 const color = isTitle ? CONFIG.colors[idx % 3] : '#FFE8A3';
-                bgCtx.shadowColor = isTitle ? '#FFD700' : '#F59E0B';
-                bgCtx.shadowBlur = isTitle ? 16 : 12;
+                bgCtx.shadowColor = isTitle ? '#FFD700' : '#F472B6';
+                bgCtx.shadowBlur = 16;
                 bgCtx.fillStyle = color;
                 bgCtx.fillText(ch, 0, 0);
 
@@ -487,7 +525,7 @@
             }
 
             if (charIndex >= chars.length) {
-                messageComplete = true;
+                stage = 'outro';
                 spawnBurst(x, y, 36, true);
                 playSparkleChime(true);
                 gentleVibrate(60);
@@ -500,85 +538,21 @@
             updateUI();
         }
 
-        function drawAbstractDesign(x, y, angle = 0) {
-            const type = Math.floor(Math.random() * 5);
-            const color = CONFIG.colors[Math.floor(Math.random() * CONFIG.colors.length)];
-            const size = 14 + Math.random() * 18;
-
-            bgCtx.save();
-            bgCtx.translate(x, y);
-            bgCtx.rotate(angle + Math.random() * Math.PI);
-            bgCtx.shadowColor = color;
-            bgCtx.shadowBlur = 18;
-
-            if (type === 0) {
-                bgCtx.fillStyle = color;
-                bgCtx.beginPath();
-                for (let i = 0; i < 8; i++) {
-                    const r = i % 2 === 0 ? size : size * 0.25;
-                    const a = (i * Math.PI) / 4;
-                    if (i === 0) bgCtx.moveTo(Math.cos(a) * r, Math.sin(a) * r);
-                    else bgCtx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+        function stampByStage(x, y) {
+            if (stage === 'intro') {
+                stampDecoration(x, y, false); // flowers, stars & curly ribbons
+                introDone++;
+                if (introDone >= CONFIG.introCount) {
+                    stage = 'message';
                 }
-                bgCtx.closePath();
-                bgCtx.fill();
-            } else if (type === 1) {
-                bgCtx.strokeStyle = color;
-                bgCtx.lineWidth = 1.8;
-                const rays = 8 + Math.floor(Math.random() * 5);
-                for (let i = 0; i < rays; i++) {
-                    const a = (i / rays) * Math.PI * 2;
-                    bgCtx.beginPath();
-                    bgCtx.moveTo(Math.cos(a) * (size * 0.2), Math.sin(a) * (size * 0.2));
-                    bgCtx.lineTo(Math.cos(a) * size, Math.sin(a) * size);
-                    bgCtx.stroke();
-                }
-            } else if (type === 2) {
-                bgCtx.strokeStyle = color;
-                bgCtx.lineWidth = 2;
-                bgCtx.beginPath();
-                bgCtx.arc(0, 0, size * 0.85, 0, Math.PI * 2);
-                bgCtx.stroke();
-
-                bgCtx.lineWidth = 1.2;
-                bgCtx.beginPath();
-                bgCtx.arc(0, 0, size * 0.42, 0, Math.PI * 2);
-                bgCtx.stroke();
-            } else if (type === 3) {
-                bgCtx.strokeStyle = color;
-                bgCtx.lineWidth = 2.4;
-                bgCtx.lineCap = 'round';
-                bgCtx.beginPath();
-                bgCtx.moveTo(-size, -size * 0.4);
-                bgCtx.bezierCurveTo(-size * 0.3, size, size * 0.3, -size, size, size * 0.4);
-                bgCtx.stroke();
+                updateUI();
+            } else if (stage === 'message') {
+                stampNextLetter(x, y);
             } else {
-                for (let i = 0; i < 4; i++) {
-                    const ox = (Math.random() - 0.5) * size * 1.4;
-                    const oy = (Math.random() - 0.5) * size * 1.4;
-                    const r = 3 + Math.random() * 4;
-                    bgCtx.fillStyle = CONFIG.colors[Math.floor(Math.random() * CONFIG.colors.length)];
-                    bgCtx.beginPath();
-                    bgCtx.moveTo(ox, oy - r);
-                    bgCtx.lineTo(ox + r, oy);
-                    bgCtx.lineTo(ox, oy + r);
-                    bgCtx.lineTo(ox - r, oy);
-                    bgCtx.closePath();
-                    bgCtx.fill();
-                }
+                stampDecoration(x, y, true);  // flowers, pebbles, curly ribbons & stars
             }
-
-            bgCtx.restore();
-            spawnBurst(x, y, 7, false);
-            playSparkleChime(true);
-            gentleVibrate(10);
         }
 
-        /**
-         * ============================================================
-         * LIVE SPARKLER / CONFETTI PARTICLE SYSTEM
-         * ============================================================
-         */
         function spawnBurst(x, y, count = 6, isGrand = false) {
             for (let i = 0; i < count; i++) {
                 const angle = Math.random() * Math.PI * 2;
@@ -622,20 +596,12 @@
                 pCtx.restore();
             }
 
-            animationFrameId = requestAnimationFrame(animateParticles);
+            requestAnimationFrame(animateParticles);
         }
 
-        /**
-         * ============================================================
-         * POINTER EVENT HANDLERS (Tap vs. Drag)
-         * ============================================================
-         */
         function getPointerPos(e) {
             const rect = foilCanvas.getBoundingClientRect();
-            return {
-                x: e.clientX - rect.left,
-                y: e.clientY - rect.top
-            };
+            return { x: e.clientX - rect.left, y: e.clientY - rect.top };
         }
 
         foilCanvas.addEventListener('pointerdown', (e) => {
@@ -660,17 +626,13 @@
             if (!isDrawing || !pointerDownPos || !lastStampPos) return;
             const pos = getPointerPos(e);
 
-            const totalMove = Math.hypot(pos.x - pointerDownPos.x, pos.y - pointerDownPos.y);
-            if (totalMove > CONFIG.tapMoveThreshold) {
+            if (Math.hypot(pos.x - pointerDownPos.x, pos.y - pointerDownPos.y) > CONFIG.tapMoveThreshold) {
                 hasDraggedBeyondTap = true;
             }
 
             scratchSegment(lastStampPos.x, lastStampPos.y, pos.x, pos.y);
-
-            // Live sparkle trail continuously follows finger movement
             spawnBurst(pos.x, pos.y, 3, false);
 
-            // Instant soft chime & vibration as finger runs
             const now = Date.now();
             if (now - lastMoveSoundTime > 110) {
                 playSparkleChime(false);
@@ -681,17 +643,13 @@
                 lastMoveVibrateTime = now;
             }
 
-            const distFromLastStamp = Math.hypot(pos.x - lastStampPos.x, pos.y - lastStampPos.y);
-            const requiredSpacing = messageComplete ? CONFIG.abstractSpacing : CONFIG.letterSpacing;
+            const dist = Math.hypot(pos.x - lastStampPos.x, pos.y - lastStampPos.y);
+            const reqSpacing = stage === 'intro'
+                ? CONFIG.introSpacing
+                : (stage === 'message' ? CONFIG.letterSpacing : CONFIG.outroSpacing);
 
-            if (distFromLastStamp >= requiredSpacing) {
-                const angle = Math.atan2(pos.y - lastStampPos.y, pos.x - lastStampPos.x);
-
-                if (messageComplete) {
-                    drawAbstractDesign(pos.x, pos.y, angle);
-                } else {
-                    stampNextLetter(pos.x, pos.y);
-                }
+            if (dist >= reqSpacing) {
+                stampByStage(pos.x, pos.y);
                 lastStampPos = { ...pos };
             }
         });
@@ -702,11 +660,7 @@
 
             if (!hasDraggedBeyondTap) {
                 scratchCircle(pos.x, pos.y, CONFIG.scratchRadius);
-                if (messageComplete) {
-                    drawAbstractDesign(pos.x, pos.y, Math.random() * Math.PI * 2);
-                } else {
-                    stampNextLetter(pos.x, pos.y);
-                }
+                stampByStage(pos.x, pos.y);
             }
 
             isDrawing = false;
@@ -718,11 +672,6 @@
         foilCanvas.addEventListener('pointerup', handlePointerEnd);
         foilCanvas.addEventListener('pointercancel', handlePointerEnd);
 
-        /**
-         * ============================================================
-         * CONTROLS & INITIALIZATION
-         * ============================================================
-         */
         soundBtn.addEventListener('click', () => {
             initAudio();
             soundEnabled = !soundEnabled;
@@ -730,13 +679,8 @@
             soundLabel.textContent = soundEnabled ? 'Sound On' : 'Muted';
         });
 
-        resetBtn.addEventListener('click', () => {
-            initCard();
-        });
-
-        window.addEventListener('resize', () => {
-            resizeCanvases();
-        });
+        resetBtn.addEventListener('click', initCard);
+        window.addEventListener('resize', resizeCanvases);
 
         window.onload = function () {
             resizeCanvases();
